@@ -8,3 +8,8 @@ obj/
 # Local Android signing files
 *.keystore
 *.jks
+
+# Never commit credentials
+[Pp]assword*.txt
+secrets.json
+*.secret
