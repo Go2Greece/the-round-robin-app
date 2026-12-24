@@ -1,0 +1,10 @@
+# Visual Studio and build output
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+# Local Android signing files
+*.keystore
+*.jks

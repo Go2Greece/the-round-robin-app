@@ -1,0 +1,184 @@
+/* The Round Robin: shared core. Namespace, icons, in-memory state and the playback control. */
+(function () {
+  'use strict';
+  var RR = window.RR = {
+    data: { insights: {}, today: {}, library: [], alerts: [], account: {}, legal: {} },
+    templates: {},
+    views: {}
+  };
+
+  RR.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  };
+  /* Body text may mark code with `backticks`. */
+  RR.rich = function (s) {
+    return RR.esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  };
+
+  var S = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  function svg(size, sw, body, extra) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" ' + S + ' stroke-width="' + sw + '"' + (extra || '') + '>' + body + '</svg>';
+  }
+  var BM = '<path d="M6.5 3.5h11v17L12 16.5 6.5 20.5Z"></path>';
+  RR.icon = {
+    logo: '<svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="The Round Robin logo" style="display:block;flex:none">' +
+      '<path d="M3 19 L10 16 L11 22 Z" fill="#4a3d36"></path><ellipse cx="16" cy="17" rx="10" ry="9" fill="#6e5b4e"></ellipse>' +
+      '<ellipse cx="17" cy="21.5" rx="7" ry="4.5" fill="#f1ece6"></ellipse>' +
+      '<path d="M17 9.5 C22.5 8.5 26 12 26 16 C26 20.5 22.5 23.5 18.5 22.5 C15.5 21.5 14 18.5 14 15.5 C14 12.5 15 10.2 17 9.5 Z" fill="#e2552b"></path>' +
+      '<circle cx="21.2" cy="13.2" r="1.3" fill="#1b1e33"></circle><path d="M25.6 13.6 L30 15 L25.6 16.6 Z" fill="#252959"></path>' +
+      '<path d="M15 25.5 V29.5 M19 25.5 V29.5" stroke="#252959" stroke-width="1.4" stroke-linecap="round" fill="none"></path></svg>',
+    bell: svg(22, 1.7, '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"></path><path d="M10 20a2.2 2.2 0 0 0 4 0"></path>'),
+    bellOn: svg(22, 1.7, '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" fill="currentColor"></path><path d="M10 20a2.2 2.2 0 0 0 4 0"></path>'),
+    back: svg(22, 1.8, '<path d="M14.5 5.5 8 12l6.5 6.5"></path>'),
+    chevron: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a93b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 5l7 7-7 7"></path></svg>',
+    ext: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b7391" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 5h10v10M19 5 6 18"></path></svg>',
+    bookmark: function (on, size) {
+      return '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BM + '</svg>';
+    },
+    search: svg(18, 1.8, '<circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path>', ' style="flex:none"'),
+    searchBig: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6b7391" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>',
+    bookmarkBig: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6b7391" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + BM + '</svg>',
+    play: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"></path></svg>',
+    pause: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3v13h-3ZM13.5 5.5h3v13h-3Z" fill="currentColor"></path></svg>',
+    replay: svg(22, 1.8, '<path d="M5 12a7 7 0 1 0 2.2-5.1"></path><path d="M5 4.5v4h4"></path>'),
+    restart: svg(20, 1.7, '<path d="M5 12a7 7 0 1 0 2.2-5.1"></path><path d="M5 4.5v4h4"></path>'),
+    cc: svg(22, 1.6, '<rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M10.5 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"></path>'),
+    shield: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3 5 6v5.5c0 4.5 3 7.8 7 9.500 4-1.700 7-5 7-9.500V6Z"></path></svg>',
+    tick: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#252959" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"></path></svg>',
+    tickSmall: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#252959" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"></path></svg>',
+    ok: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3d9a39" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M7.5 12.5l3 3 6-6.500"></path></svg>',
+    navToday: svg(22, 1.7, '<rect x="4" y="5" width="16" height="15" rx="2.5"></rect><path d="M4 10h16M8.5 3v4M15.5 3v4"></path><circle cx="12" cy="15" r="1.4" fill="currentColor"></circle>'),
+    navHistory: svg(22, 1.7, '<circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path>'),
+    navSaved: svg(22, 1.7, BM),
+    navProfile: svg(22, 1.7, '<circle cx="12" cy="8.5" r="4"></circle><path d="M4.5 20.5c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"></path>')
+  };
+
+  /* In-memory state for this sample build. Nothing is saved between launches. */
+  RR.state = {
+    signedIn: false,
+    sub: { status: 'none' },            /* none | trial | active */
+    vendors: ['f5', 'netscaler', 'cloudflare'],
+    saved: {},
+    readAlerts: {},
+    todayVendor: null,
+    listVendor: 'all',
+    query: '',
+    alertTab: 'all',
+    onboarding: null,
+    vendorDraft: null,
+    vendorsSaved: false,
+    prefs: { days: [true, true, true, true, true, false, false], hour: 8, notify: true, format: 'video', narration: true }
+  };
+
+  RR.money = function (n) { return '\u20ac' + n.toFixed(2); };
+  RR.vendorById = function (id) {
+    var list = RR.data.account.vendorCatalogue || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  };
+  RR.price = function (count) {
+    var p = RR.data.account.pricing;
+    var extra = Math.max(0, count - p.includedVendors);
+    return { extra: extra, extraCost: extra * p.additionalVendor, total: p.standard + extra * p.additionalVendor };
+  };
+
+  function clock(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
+
+  /* Playback control shared by every insight template.
+     opts: duration (seconds), onTime(t), onCaptions(bool), autoplay (bool) */
+  RR.Player = function (opts) {
+    var self = this;
+    this.duration = opts.duration;
+    this.t = 0;
+    this.playing = false;
+    this.captions = true;
+    this.opts = opts;
+    var el = this.el = document.createElement('div');
+    el.className = 'player';
+    el.innerHTML =
+      '<button class="pp" aria-label="Play"></button>' +
+      '<div class="seek" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="' + Math.round(opts.duration) + '">' +
+      '<div class="track"></div><div class="fill"></div><div class="knob"></div></div>' +
+      '<div class="time"></div>' +
+      '<button class="sm rs" aria-label="Restart">' + RR.icon.restart + '</button>' +
+      '<button class="sm ccb" aria-label="Captions" aria-pressed="true">' + RR.icon.cc + '</button>';
+    this.pp = el.querySelector('.pp');
+    this.seek = el.querySelector('.seek');
+    this.fill = el.querySelector('.fill');
+    this.knob = el.querySelector('.knob');
+    this.time = el.querySelector('.time');
+    this.ccb = el.querySelector('.ccb');
+
+    this.pp.addEventListener('click', function () {
+      if (self.t >= self.duration) { self.t = 0; self.playing = true; }
+      else self.playing = !self.playing;
+      self.last = null;
+      self.paint();
+    });
+    el.querySelector('.rs').addEventListener('click', function () { self.t = 0; self.playing = true; self.last = null; self.paint(); });
+    this.ccb.addEventListener('click', function () {
+      self.captions = !self.captions;
+      self.ccb.classList.toggle('off', !self.captions);
+      self.ccb.setAttribute('aria-pressed', String(self.captions));
+      if (opts.onCaptions) opts.onCaptions(self.captions);
+    });
+    function seekTo(e) {
+      var r = self.seek.getBoundingClientRect();
+      if (r.width <= 0) return;
+      var f = (e.clientX - r.left) / r.width;
+      self.t = Math.max(0, Math.min(1, f)) * self.duration;
+      self.paint();
+    }
+    this.seek.addEventListener('pointerdown', function (e) {
+      try { self.seek.setPointerCapture(e.pointerId); } catch (x) { /* older web views */ }
+      seekTo(e);
+    });
+    this.seek.addEventListener('pointermove', function (e) { if (e.buttons & 1) seekTo(e); });
+    this.seek.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { self.t = Math.min(self.duration, self.t + 5); self.paint(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { self.t = Math.max(0, self.t - 5); self.paint(); e.preventDefault(); }
+    });
+
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (x) { /* ignore */ }
+    this.playing = opts.autoplay !== false && !reduce;
+    this.step = function (now) {
+      if (self.dead) return;
+      if (self.playing && self.last != null) {
+        self.t += Math.min(0.1, (now - self.last) / 1000);
+        if (self.t >= self.duration) { self.t = self.duration; self.playing = false; }
+        self.paint();
+      }
+      self.last = now;
+      self.raf = window.requestAnimationFrame(self.step);
+    };
+    this.paint();
+    this.raf = window.requestAnimationFrame(this.step);
+  };
+  RR.Player.prototype.paint = function () {
+    var ended = this.t >= this.duration;
+    var state = this.playing ? 'pause' : (ended ? 'replay' : 'play');
+    if (state !== this.shown) {
+      this.shown = state;
+      this.pp.innerHTML = RR.icon[state];
+      this.pp.setAttribute('aria-label', state === 'pause' ? 'Pause' : (state === 'replay' ? 'Restart' : 'Play'));
+    }
+    var pct = (this.t / this.duration * 100).toFixed(2) + '%';
+    this.fill.style.width = pct;
+    this.knob.style.left = pct;
+    var text = clock(this.t) + ' / ' + clock(this.duration);
+    if (text !== this.timeText) {
+      this.timeText = text;
+      this.time.textContent = text;
+      this.seek.setAttribute('aria-valuenow', String(Math.floor(this.t)));
+      this.seek.setAttribute('aria-valuetext', text);
+    }
+    this.opts.onTime(this.t);
+  };
+  RR.Player.prototype.destroy = function () {
+    this.dead = true;
+    if (this.raf) window.cancelAnimationFrame(this.raf);
+  };
+})();
