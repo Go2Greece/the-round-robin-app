@@ -71,7 +71,7 @@
     onboarding: null,
     vendorDraft: null,
     vendorsSaved: false,
-    prefs: { days: [true, true, true, true, true, false, false], hour: 8, notify: true, format: 'video', narration: true }
+    prefs: { days: [true, true, true, true, true, false, false], hour: 8, notify: true, format: 'video', narration: true, stickyDiagram: false }
   };
 
   RR.money = function (n) { return '\u20ac' + n.toFixed(2); };

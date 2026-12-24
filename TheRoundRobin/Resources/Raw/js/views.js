@@ -64,7 +64,7 @@
       '<div class="insight-head"><h1' + (long ? ' class="long"' : '') + '>' + esc(meta.title) + '</h1>' +
       '<button class="bm' + (saved ? ' on' : '') + '" aria-label="Save this insight" aria-pressed="' + saved + '" data-act="bookmark" data-id="' + id + '">' + I.bookmark(saved, 22) + '</button></div>';
     if (doc) {
-      h += '<div class="stage-frame" id="stage"></div><div id="player"></div>';
+      h += '<div class="viz' + (st().prefs.stickyDiagram ? ' sticky' : '') + '"><div class="stage-frame" id="stage"></div><div id="player"></div></div>';
       doc.body.forEach(function (p) { h += '<p class="body">' + RR.rich(p) + '</p>'; });
       if (doc.further) h += '<a class="further" href="' + esc(doc.further.url) + '" target="_blank" rel="noopener">Further reading: ' + esc(doc.further.label) + ' ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
     } else {
@@ -163,7 +163,7 @@
     h += '</div></div>' + go('Delivery hour', hour, 'data-act="hour"') + go('Time zone', a.profile.timeZone, 'data-act="noop"') + sw('Daily notification', 'notify');
     h += band('Content preferences') + '<div class="block"><div class="l" style="font-size:15px">Presentation format</div><div class="choice-grid" role="radiogroup" aria-label="Presentation format" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
       '<button class="choice' + (s.prefs.format === 'video' ? ' on' : '') + '" role="radio" aria-checked="' + (s.prefs.format === 'video') + '" data-act="format" data-id="video">Animated video</button>' +
-      '<button class="choice' + (s.prefs.format === 'interactive' ? ' on' : '') + '" role="radio" aria-checked="' + (s.prefs.format === 'interactive') + '" data-act="format" data-id="interactive">Self-paced interactive</button></div></div>' + sw('Narration', 'narration');
+      '<button class="choice' + (s.prefs.format === 'interactive' ? ' on' : '') + '" role="radio" aria-checked="' + (s.prefs.format === 'interactive') + '" data-act="format" data-id="interactive">Self-paced interactive</button></div></div>' + sw('Narration', 'narration') + sw('Sticky diagram', 'stickyDiagram');
     h += band('Subscription') + kv('Monthly subscription', RR.money(pr.total) + ' per month') +
       kv('Status', s.sub.status === 'trial' ? '<b>Free trial</b> \u00b7 ends ' + esc(a.subscription.trialEnds) : '<b>Active</b> \u00b7 renews ' + esc(a.subscription.nextBillingDate)) +
       go('Manage subscription', '', 'data-go="#/manage-subscription"');
