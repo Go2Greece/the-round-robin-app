@@ -1,0 +1,111 @@
+using MongoDB.Bson;
+using MongoDB.Driver;
+
+namespace TheRoundRobin.Api;
+
+/// <summary>Reads the rr_ collections in MongoDB Atlas. This is the only file that talks to the database.</summary>
+public sealed class MongoContentStore : IContentStore
+{
+    private readonly IMongoDatabase _db;
+    private readonly string _prefix;
+
+    public MongoContentStore(IConfiguration config)
+    {
+        var connection = config["Mongo:ConnectionString"];
+        if (string.IsNullOrWhiteSpace(connection))
+            throw new InvalidOperationException(
+                "Mongo:ConnectionString is not set. In Visual Studio right-click the TheRoundRobin.Api project, " +
+                "choose Manage User Secrets, and add it there. See README.md.");
+        _db = new MongoClient(connection).GetDatabase(config["Mongo:Database"] ?? "Go2Greece");
+        _prefix = config["Mongo:CollectionPrefix"] ?? "rr_";
+    }
+
+    private IMongoCollection<BsonDocument> Coll(string name) => _db.GetCollection<BsonDocument>(_prefix + name);
+
+    private static readonly FilterDefinitionBuilder<BsonDocument> F = Builders<BsonDocument>.Filter;
+    private static readonly FilterDefinition<BsonDocument> Published = F.Eq("status", "published");
+
+    public async Task<bool> PingAsync(CancellationToken ct)
+    {
+        await _db.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: ct);
+        return true;
+    }
+
+    public async Task<List<Dictionary<string, object?>>> GetVendorsAsync(CancellationToken ct)
+    {
+        var docs = await Coll("vendors").Find(F.Eq("active", true))
+            .Sort(Builders<BsonDocument>.Sort.Ascending("sortOrder")).ToListAsync(ct);
+        return docs.Select(Plain).ToList();
+    }
+
+    public async Task<List<Dictionary<string, object?>>> GetInsightListAsync(string? vendor, int limit, CancellationToken ct)
+    {
+        var filter = Published;
+        if (!string.IsNullOrEmpty(vendor)) filter &= F.Eq("vendor", vendor);
+        var docs = await Coll("insights").Find(filter)
+            .Project(Builders<BsonDocument>.Projection.Exclude("content").Exclude("body"))
+            .Sort(Builders<BsonDocument>.Sort.Descending("publishDate"))
+            .Limit(limit).ToListAsync(ct);
+        return docs.Select(Plain).ToList();
+    }
+
+    public async Task<Dictionary<string, object?>?> GetTodayInsightAsync(string vendor, DateTime nowUtc, CancellationToken ct)
+    {
+        var filter = Published & F.Eq("vendor", vendor) & F.Lte("publishDate", nowUtc);
+        var doc = await Coll("insights").Find(filter)
+            .Sort(Builders<BsonDocument>.Sort.Descending("publishDate")).FirstOrDefaultAsync(ct);
+        return doc is null ? null : Plain(doc);
+    }
+
+    public async Task<Dictionary<string, object?>?> GetInsightAsync(string slug, CancellationToken ct)
+    {
+        var doc = await Coll("insights").Find(Published & F.Eq("slug", slug)).FirstOrDefaultAsync(ct);
+        return doc is null ? null : Plain(doc);
+    }
+
+    public async Task<List<Dictionary<string, object?>>> GetAlertListAsync(string? type, int limit, CancellationToken ct)
+    {
+        var filter = Published;
+        if (!string.IsNullOrEmpty(type)) filter &= F.Eq("type", type);
+        var docs = await Coll("alerts").Find(filter)
+            .Sort(Builders<BsonDocument>.Sort.Descending("publishedAt"))
+            .Limit(limit).ToListAsync(ct);
+        return docs.Select(d =>
+        {
+            var hasDetail = d.Contains("detail") && !d["detail"].IsBsonNull;
+            d.Remove("detail");
+            var plain = Plain(d);
+            plain["hasDetail"] = hasDetail;
+            return plain;
+        }).ToList();
+    }
+
+    public async Task<Dictionary<string, object?>?> GetAlertAsync(string slug, CancellationToken ct)
+    {
+        var doc = await Coll("alerts").Find(Published & F.Eq("slug", slug)).FirstOrDefaultAsync(ct);
+        return doc is null ? null : Plain(doc);
+    }
+
+    /// <summary>Turns a stored document into plain JSON-ready values, dropping the database's own id.</summary>
+    private static Dictionary<string, object?> Plain(BsonDocument doc)
+    {
+        doc.Remove("_id");
+        return (Dictionary<string, object?>)ToPlain(doc)!;
+    }
+
+    private static object? ToPlain(BsonValue value) => value.BsonType switch
+    {
+        BsonType.Document => value.AsBsonDocument.ToDictionary(e => e.Name, e => ToPlain(e.Value)),
+        BsonType.Array => value.AsBsonArray.Select(ToPlain).ToList(),
+        BsonType.String => value.AsString,
+        BsonType.Boolean => value.AsBoolean,
+        BsonType.Int32 => value.AsInt32,
+        BsonType.Int64 => value.AsInt64,
+        BsonType.Double => value.AsDouble,
+        BsonType.Decimal128 => (double)value.AsDecimal,
+        BsonType.DateTime => value.ToUniversalTime(),
+        BsonType.ObjectId => value.AsObjectId.ToString(),
+        BsonType.Null or BsonType.Undefined => null,
+        _ => value.ToString()
+    };
+}

@@ -49,3 +49,41 @@ plain JSON document assigned to a variable.
 - Nothing is saved between launches.
 - Technical copy, prices, legal text and the mascot are placeholders pending review.
 - The MAUI project was written without being compiled. The web app inside it was tested in a browser.
+
+## The API (TheRoundRobin.Api)
+
+A second project in the solution: a read-only C# web API (ASP.NET Core, .NET 10) that serves the content in the
+`rr_` collections to the app. The phone never connects to the database; it calls this API.
+
+| Address | Returns |
+|---|---|
+| `/api/health` | whether the API can reach the database |
+| `/api/vendors` | the vendors on offer |
+| `/api/insights?vendor=f5` | published insights, newest first, headers only (for History) |
+| `/api/insights/today?vendor=f5` | the newest published insight for that vendor, in full |
+| `/api/insights/f5-oneconnect` | one insight in full: header, template name, diagram content, paragraphs |
+| `/api/alerts?type=security` | published alerts, newest first, without the detail section |
+| `/api/alerts/sample-a1` | one alert in full |
+
+### Give it the database connection (once, on your machine only)
+
+1. In Solution Explorer right-click **TheRoundRobin.Api** and choose **Manage User Secrets**.
+2. Replace the contents of the file that opens with this, using your own cluster address and password, and save:
+
+```json
+{
+  "Mongo": {
+    "ConnectionString": "mongodb+srv://gm_rr_mattingley:PASSWORD@CLUSTER-ADDRESS/"
+  }
+}
+```
+
+That file is stored in your Windows profile, outside the repository, and is never pushed.
+The database name (`Go2Greece`) and the collection prefix (`rr_`) are in `appsettings.json` and hold no secret.
+
+### Run it
+
+Right-click **TheRoundRobin.Api**, then **Debug**, then **Start New Instance**. A browser opens on
+`http://localhost:5080/api/health` and should show `{"status":"ok","database":"connected"}`.
+
+The Android emulator reaches the same API at `http://10.0.2.2:5080`.
