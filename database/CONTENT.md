@@ -62,7 +62,7 @@ Example in the seed: `f5-oneconnect`.
 | `packets` | Each packet: `start` and `end` seconds, which `link` it travels (a client id or `server`), `dir` (`in` towards the server, `out` towards the client) and its `label`. |
 | `captions` | Each caption: `at` seconds and `text`. |
 | `parts` | The seconds at which each part of the story begins. Captions are prefixed "Part N of M". |
-| `summary` | The closing line. |
+| `summary` | Timing of the closing comparison: the seconds between which the client-side count shows, and when the server-side count appears. |
 
 ## A new kind of diagram
 
