@@ -87,3 +87,12 @@ Right-click **TheRoundRobin.Api**, then **Debug**, then **Start New Instance**. 
 `http://localhost:5080/api/health` and should show `{"status":"ok","database":"connected"}`.
 
 The Android emulator reaches the same API at `http://10.0.2.2:5080`.
+
+### Tests (TheRoundRobin.Api.Tests)
+
+A third project. It starts the real API in memory and calls every address against the real Atlas database:
+each list returns at least one item, each single item has a slug and title, OneConnect comes back with its
+paragraphs and diagram script, and wrong requests get a clear 400 or 404.
+
+The tests hold no connection string. They use the one in **Manage User Secrets** on TheRoundRobin.Api.
+Load `database/seed.js` first, then in Visual Studio: **Test**, **Run All Tests**.
