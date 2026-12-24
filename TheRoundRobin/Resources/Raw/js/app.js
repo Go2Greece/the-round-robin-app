@@ -48,7 +48,7 @@
     var view = fn(r.arg);
     var o = view.opts || {};
     app.innerHTML = header(o) + view.html + (o.nav === false ? '' : nav(o.nav));
-    app.insertAdjacentHTML('beforeend', '<div class="src ' + RR.source.kind + '" aria-hidden="true">' + (RR.source.kind === 'live' ? 'LIVE \u00b7 ATLAS' : 'SAMPLE DATA') + '</div>');
+    app.insertAdjacentHTML('beforeend', '<div class="src ' + RR.source.kind + '" aria-hidden="true"></div>');
     if (view.mount) cleanup = view.mount(app) || null;
     var main = app.querySelector('.main');
     if (main && top) main.scrollTop = top;

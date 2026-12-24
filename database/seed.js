@@ -495,6 +495,7 @@ put("rr_insights", {
       }
     ],
     "tableLabel": "VIRTUAL SERVERS, COMPARED LEFT TO RIGHT",
+    "columnWidths": ["1.13fr", "1fr", "44px"],
     "columns": [
       "DESTINATION",
       "SOURCE",
@@ -565,6 +566,194 @@ put("rr_insights", {
     "label": "K14800, virtual server matching order",
     "url": "https://my.f5.com/manage/s/article/K14800"
   }
+});
+
+// Added for the first live test. Technical wording is a first draft and needs the author's review.
+put("rr_insights", {
+  "slug": "f5-snat-automap",
+  "vendor": "f5",
+  "vendorLabel": "F5 BIG-IP",
+  "product": "LTM",
+  "title": "SNAT Auto Map: which address does the server see?",
+  "publishDate": new Date("2026-12-23T00:00:00Z"),
+  "durationSeconds": 30,
+  "durationLabel": "30 sec",
+  "status": "published",
+  "minAppVersion": 2,
+  "template": "worked-table",
+  "content": {
+    "duration": 30,
+    "exampleLabel": "CONNECTION LEAVING BIG-IP",
+    "example": [
+      {
+        "label": "CLIENT",
+        "value": "10.1.1.12"
+      },
+      {
+        "label": "POOL MEMBER",
+        "value": "10.2.0.21"
+      },
+      {
+        "label": "EGRESS VLAN",
+        "value": "internal"
+      }
+    ],
+    "tableLabel": "SELF IP ADDRESSES ON THIS BIG-IP",
+    "nameWidth": "74px",
+    "winLabel": "USED",
+    "columns": [
+      "FLOATING",
+      "VLAN"
+    ],
+    "rows": [
+      {
+        "name": "10.2.0.2",
+        "cells": [
+          "no",
+          "internal"
+        ],
+        "outAt": 1
+      },
+      {
+        "name": "10.3.0.2",
+        "cells": [
+          "no",
+          "dmz"
+        ],
+        "outAt": 1
+      },
+      {
+        "name": "10.3.0.5",
+        "cells": [
+          "yes",
+          "dmz"
+        ],
+        "outAt": 2
+      },
+      {
+        "name": "10.2.0.5",
+        "cells": [
+          "yes",
+          "internal"
+        ],
+        "outAt": null
+      }
+    ],
+    "steps": [
+      {
+        "at": 0,
+        "caption": "Auto Map must pick one of BIG-IP's own self IP addresses as the new source address."
+      },
+      {
+        "at": 9,
+        "caption": "Floating first. A floating address moves at failover, so the two fixed ones drop out."
+      },
+      {
+        "at": 19,
+        "caption": "Then the egress VLAN. 10.3.0.5 floats but sits on another VLAN, so 10.2.0.5 is used."
+      }
+    ]
+  },
+  "body": [
+    "With SNAT Auto Map the pool member sees a BIG-IP self IP address as the source, not the client. The reply comes back to BIG-IP without the server needing a route to the client.",
+    "BIG-IP prefers a floating self IP on the egress VLAN, then a floating one on another VLAN, then non-floating addresses. Give every VLAN that carries SNAT traffic a floating self IP, or BIG-IP can pick an address from a different VLAN and replies may go astray."
+  ],
+  "further": {
+    "label": "K7336, SNAT Automap and self IP address selection",
+    "url": "https://my.f5.com/manage/s/article/K7336"
+  }
+});
+
+put("rr_insights", {
+  "slug": "f5-least-connections",
+  "vendor": "f5",
+  "vendorLabel": "F5 BIG-IP",
+  "product": "LTM",
+  "title": "Least Connections: who gets the next request?",
+  "publishDate": new Date("2026-12-22T00:00:00Z"),
+  "durationSeconds": 30,
+  "durationLabel": "30 sec",
+  "status": "published",
+  "minAppVersion": 2,
+  "template": "worked-table",
+  "content": {
+    "duration": 30,
+    "exampleLabel": "NEW CONNECTION",
+    "example": [
+      {
+        "label": "REQUEST",
+        "value": "GET /"
+      },
+      {
+        "label": "POOL",
+        "value": "pool_web"
+      },
+      {
+        "label": "METHOD",
+        "value": "Least Conn"
+      }
+    ],
+    "tableLabel": "POOL MEMBERS",
+    "nameWidth": "74px",
+    "winLabel": "CHOSEN",
+    "columns": [
+      "MONITOR",
+      "CONNECTIONS"
+    ],
+    "rows": [
+      {
+        "name": "10.2.0.21",
+        "cells": [
+          "down",
+          "0"
+        ],
+        "outAt": 1
+      },
+      {
+        "name": "10.2.0.22",
+        "cells": [
+          "up",
+          "41"
+        ],
+        "outAt": 2
+      },
+      {
+        "name": "10.2.0.23",
+        "cells": [
+          "up",
+          "12"
+        ],
+        "outAt": null
+      },
+      {
+        "name": "10.2.0.24",
+        "cells": [
+          "up",
+          "27"
+        ],
+        "outAt": 2
+      }
+    ],
+    "steps": [
+      {
+        "at": 0,
+        "caption": "Four pool members. BIG-IP must choose one for this new connection."
+      },
+      {
+        "at": 9,
+        "caption": "Availability first. A member its monitor has marked down is never chosen, even with zero connections."
+      },
+      {
+        "at": 19,
+        "caption": "Then the count. Of the members that are up, the one with the fewest current connections is chosen."
+      }
+    ]
+  },
+  "body": [
+    "Least Connections (member) sends each new connection to the available pool member with the fewest current connections in that pool. It suits pools of similar servers where connections last for different lengths of time.",
+    "The node variant counts a server's connections across every pool it belongs to. Use it when the same server sits in several pools."
+  ],
+  "further": null
 });
 
 // ---- alerts ----

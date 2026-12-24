@@ -434,6 +434,7 @@ RR.data.insights = {
     }
    ],
    "tableLabel": "VIRTUAL SERVERS, COMPARED LEFT TO RIGHT",
+   "columnWidths": ["1.13fr", "1fr", "44px"],
    "columns": [
     "DESTINATION",
     "SOURCE",
