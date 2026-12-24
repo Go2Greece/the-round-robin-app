@@ -44,6 +44,8 @@
     pause: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3v13h-3ZM13.5 5.5h3v13h-3Z" fill="currentColor"></path></svg>',
     replay: svg(22, 1.8, '<path d="M5 12a7 7 0 1 0 2.2-5.1"></path><path d="M5 4.5v4h4"></path>'),
     restart: svg(20, 1.7, '<path d="M5 12a7 7 0 1 0 2.2-5.1"></path><path d="M5 4.5v4h4"></path>'),
+    sound: svg(22, 1.6, '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4Z"></path><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path>'),
+    soundOff: svg(22, 1.6, '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4Z"></path><path d="M16 9.5l5 5M21 9.5l-5 5"></path>'),
     cc: svg(22, 1.6, '<rect x="3" y="5.5" width="18" height="13" rx="2.5"></rect><path d="M10.5 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"></path>'),
     shield: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3 5 6v5.5c0 4.5 3 7.8 7 9.500 4-1.700 7-5 7-9.500V6Z"></path></svg>',
     tick: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#252959" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"></path></svg>',
@@ -87,7 +89,8 @@
   function clock(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
 
   /* Playback control shared by every insight template.
-     opts: duration (seconds), onTime(t), onCaptions(bool), autoplay (bool) */
+     opts: duration (seconds), onTime(t), onCaptions(bool), autoplay (bool),
+           muted (bool, from the Narration preference), onMute(bool) */
   RR.Player = function (opts) {
     var self = this;
     this.duration = opts.duration;
@@ -103,6 +106,7 @@
       '<div class="track"></div><div class="fill"></div><div class="knob"></div></div>' +
       '<div class="time"></div>' +
       '<button class="sm rs" aria-label="Restart">' + RR.icon.restart + '</button>' +
+      '<button class="sm snd" aria-label="Narration"></button>' +
       '<button class="sm ccb" aria-label="Captions" aria-pressed="true">' + RR.icon.cc + '</button>';
     this.pp = el.querySelector('.pp');
     this.seek = el.querySelector('.seek');
@@ -110,6 +114,20 @@
     this.knob = el.querySelector('.knob');
     this.time = el.querySelector('.time');
     this.ccb = el.querySelector('.ccb');
+    this.snd = el.querySelector('.snd');
+    this.muted = !!opts.muted;
+    function paintSound() {
+      self.snd.innerHTML = self.muted ? RR.icon.soundOff : RR.icon.sound;
+      self.snd.classList.toggle('off', self.muted);
+      self.snd.setAttribute('aria-pressed', String(!self.muted));
+      self.snd.setAttribute('aria-label', self.muted ? 'Narration off' : 'Narration on');
+    }
+    paintSound();
+    this.snd.addEventListener('click', function () {
+      self.muted = !self.muted;
+      paintSound();
+      if (opts.onMute) opts.onMute(self.muted);
+    });
 
     this.pp.addEventListener('click', function () {
       if (self.t >= self.duration) { self.t = 0; self.playing = true; }

@@ -77,7 +77,11 @@
       if (!doc) return null;
       var frame = root.querySelector('#stage');
       var tpl = RR.templates[doc.template].mount(frame, doc.content);
-      var player = new RR.Player({ duration: tpl.duration, onTime: tpl.render, onCaptions: tpl.setCaptions });
+      var player = new RR.Player({
+        duration: tpl.duration, onTime: tpl.render, onCaptions: tpl.setCaptions,
+        muted: !st().prefs.narration,
+        onMute: function (muted) { st().prefs.narration = !muted; }
+      });
       root.querySelector('#player').appendChild(player.el);
       return function () { player.destroy(); tpl.destroy(); };
     };

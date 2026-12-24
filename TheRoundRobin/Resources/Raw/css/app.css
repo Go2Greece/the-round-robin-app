@@ -113,7 +113,7 @@ h1,h2,h3,p{margin:0}
 .player .fill{position:absolute;left:0;top:20.5px;height:3px;border-radius:2px;background:var(--accent)}
 .player .knob{position:absolute;top:16.5px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:var(--accent)}
 .player .time{font-family:var(--mono);font-size:11px;color:var(--body);flex:none;margin-left:6px}
-.player .sm{width:32px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--body)}
+.player .sm{width:30px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--body)}
 .player .sm.off{color:var(--faint)}
 .insight p.body{margin-top:10px;font-size:15px;line-height:22px;color:var(--body)}
 .insight p.body:first-of-type{margin-top:2px}
