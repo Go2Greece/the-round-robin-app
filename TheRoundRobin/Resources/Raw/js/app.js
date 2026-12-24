@@ -48,6 +48,7 @@
     var view = fn(r.arg);
     var o = view.opts || {};
     app.innerHTML = header(o) + view.html + (o.nav === false ? '' : nav(o.nav));
+    app.insertAdjacentHTML('beforeend', '<div class="src ' + RR.source.kind + '" aria-hidden="true">' + (RR.source.kind === 'live' ? 'LIVE \u00b7 ATLAS' : 'SAMPLE DATA') + '</div>');
     if (view.mount) cleanup = view.mount(app) || null;
     var main = app.querySelector('.main');
     if (main && top) main.scrollTop = top;
@@ -124,4 +125,7 @@
   });
   window.addEventListener('hashchange', function () { closeModal(); render(); });
   render();
+
+  /* Ask the API for content. Either way, draw again so the screen and the source marker are current. */
+  RR.remote.load().then(function () { render(true); }, function () { render(true); });
 })();

@@ -95,7 +95,7 @@
     var id = doc ? doc._id : 'today-' + s.todayVendor;
     var meta = doc || entry;
     var html = vendorTabs(false, s.todayVendor, 'today-vendor');
-    html += '<main class="main">' + (meta.title ? insightHtml(id, meta, doc) : '<div class="empty"><p>No vendors selected.</p></div>') + '</main>';
+    html += '<main class="main">' + (meta.title ? insightHtml(id, meta, doc) : '<div class="empty"><p>' + (entry.empty ? 'No insight has been published for this vendor yet.' : 'No vendors selected.') + '</p></div>') + '</main>';
     return { html: html, opts: { nav: 'Today' }, mount: mountInsight(doc) };
   };
 
@@ -167,6 +167,7 @@
     h += band('Subscription') + kv('Monthly subscription', RR.money(pr.total) + ' per month') +
       kv('Status', s.sub.status === 'trial' ? '<b>Free trial</b> \u00b7 ends ' + esc(a.subscription.trialEnds) : '<b>Active</b> \u00b7 renews ' + esc(a.subscription.nextBillingDate)) +
       go('Manage subscription', '', 'data-go="#/manage-subscription"');
+    h += band('Test build') + '<div class="block"><div class="l" style="font-size:15px">Content source</div><div class="src-note">' + (RR.source.kind === 'live' ? 'Live: ' : '') + esc(RR.source.note) + '</div></div>';
     h += band('Support') + go('Contact support', '', 'data-act="noop"') + go('Privacy policy', '', 'data-go="#/privacy"') + go('Terms and conditions', '', 'data-go="#/terms"') +
       '<button class="row signout" data-act="signout"><span class="l">Sign out</span></button></main>';
     return { html: h, opts: { nav: 'Profile' } };
