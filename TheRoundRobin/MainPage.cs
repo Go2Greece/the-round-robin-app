@@ -18,7 +18,23 @@ public class MainPage : ContentPage
             VerticalOptions = LayoutOptions.Fill,
             BackgroundColor = Colors.White
         };
+        _webView.HandlerChanged += OnWebViewReady;
         Content = _webView;
+    }
+
+    /// <summary>
+    /// Android emulators can close the app when the web view draws through their graphics driver.
+    /// On an emulator only, draw the web view in software instead. Real phones are unaffected.
+    /// </summary>
+    private void OnWebViewReady(object? sender, EventArgs e)
+    {
+#if ANDROID
+        var isEmulator = Microsoft.Maui.Devices.DeviceInfo.Current.DeviceType == Microsoft.Maui.Devices.DeviceType.Virtual;
+        if (isEmulator && _webView.Handler?.PlatformView is Android.Webkit.WebView native)
+        {
+            native.SetLayerType(Android.Views.LayerType.Software, null);
+        }
+#endif
     }
 
     /// <summary>The Android back button steps back through the app's screens before leaving it.</summary>
