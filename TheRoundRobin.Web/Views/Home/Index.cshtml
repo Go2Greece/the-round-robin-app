@@ -1,0 +1,106 @@
+@model SiteSettings
+@{
+    ViewData["Title"] = "The Round Robin: one technical insight a day, per vendor";
+    var extra = Model.Vendors.Count - Model.VendorsIncluded;
+}
+
+<section class="hero">
+    <div class="wrap hero-in">
+        <div class="hero-text">
+            <p class="eyebrow">For application delivery, networking and security engineers</p>
+            <h1>One technical insight a day, for each vendor you work with.</h1>
+            <p class="lead">Sixty to ninety seconds, every working day. An animated diagram and a few plain sentences on one feature of the technology you run. Plus an alert when a security advisory needs your attention.</p>
+            <div class="cta">
+                @if (!string.IsNullOrWhiteSpace(Model.GooglePlayUrl))
+                {
+                    <a class="btn" href="@Model.GooglePlayUrl">Get it on Google Play</a>
+                }
+                else
+                {
+                    <span class="btn off">Coming soon to Google Play</span>
+                }
+                <a class="link" href="#price">@Model.TrialDays-day free trial, then from @Model.Money(Model.StandardMonthly) a month</a>
+            </div>
+        </div>
+        <div class="phone"><img src="~/img/screen-today.png" width="412" height="892" alt="The Today screen showing an animated diagram of three clients sharing one server connection through a BIG-IP"></div>
+    </div>
+</section>
+
+<section id="how" class="band">
+    <div class="wrap">
+        <h2>How it works</h2>
+        <div class="three">
+            <div class="card"><div class="num">1</div><h3>Choose your vendors</h3><p>Pick the technologies you work with. @Model.VendorsIncluded are included and you can add more.</p></div>
+            <div class="card"><div class="num">2</div><h3>One insight each, every working day</h3><p>Delivered at the hour you choose, on the days you work. Each one explains a single feature and takes about a minute.</p></div>
+            <div class="card"><div class="num">3</div><h3>Alerts when it matters</h3><p>Security advisories and major industry news for the vendors you follow, as they are published.</p></div>
+        </div>
+    </div>
+</section>
+
+<section id="screens">
+    <div class="wrap">
+        <h2>Shown, not just described</h2>
+        <p class="sub">Every insight is an animated diagram with playback controls, followed by the short version in words and a link to the vendor's own documentation.</p>
+        <div class="shots">
+            <figure><div class="phone"><img src="~/img/screen-today.png" width="412" height="892" loading="lazy" alt="Today screen: Understanding OneConnect"></div><figcaption><b>Today.</b> The day's insight for each of your vendors.</figcaption></figure>
+            <figure><div class="phone"><img src="~/img/screen-precedence.png" width="412" height="892" loading="lazy" alt="An insight working through virtual server precedence as a table"></div><figcaption><b>Worked examples.</b> Harder subjects are taken one step at a time.</figcaption></figure>
+            <figure><div class="phone"><img src="~/img/screen-history.png" width="412" height="892" loading="lazy" alt="History screen listing earlier insights by date"></div><figcaption><b>History and Saved.</b> Search what you have had, and bookmark what you want again.</figcaption></figure>
+        </div>
+    </div>
+</section>
+
+<section id="vendors" class="band">
+    <div class="wrap">
+        <h2>Vendors</h2>
+        <p class="sub">The Round Robin is independent. It is not affiliated with or endorsed by any of the vendors it covers.</p>
+        <ul class="vendors">
+            @foreach (var vendor in Model.Vendors)
+            {
+                <li>@vendor</li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section id="price">
+    <div class="wrap">
+        <h2>Price</h2>
+        <div class="price">
+            <div class="price-main">
+                <div class="amount">@Model.Money(Model.StandardMonthly)<span> a month</span></div>
+                <p>Includes @Model.VendorsIncluded vendors. Each additional vendor is @Model.Money(Model.AdditionalVendorMonthly) a month.</p>
+                <ul class="ticks">
+                    <li>First @Model.TrialDays days free.</li>
+                    <li>Nothing to pay on the day you start.</li>
+                    <li>Billed monthly through Google Play.</li>
+                    <li>Cancel at any time in Google Play.</li>
+                </ul>
+            </div>
+            <table class="price-table">
+                <caption>What you pay each month</caption>
+                <thead><tr><th scope="col">Vendors</th><th scope="col">Monthly</th></tr></thead>
+                <tbody>
+                    @for (var n = Model.VendorsIncluded; n <= Model.Vendors.Count; n++)
+                    {
+                        <tr><td>@n vendors</td><td>@Model.Money(Model.MonthlyFor(n))</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section id="contact" class="band">
+    <div class="wrap">
+        <h2>Contact</h2>
+        <p class="sub">The Round Robin is a product of <a href="@Model.PublisherUrl">@Model.Publisher</a>.</p>
+        @if (!string.IsNullOrWhiteSpace(Model.ContactEmail))
+        {
+            <p class="contact"><a href="mailto:@Model.ContactEmail">@Model.ContactEmail</a></p>
+        }
+        else
+        {
+            <p class="contact muted">Contact details will be published here before launch.</p>
+        }
+    </div>
+</section>

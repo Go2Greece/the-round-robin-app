@@ -96,3 +96,14 @@ paragraphs and diagram script, and wrong requests get a clear 400 or 404.
 
 The tests hold no connection string. They use the one in **Manage User Secrets** on TheRoundRobin.Api.
 Load `database/seed.js` first, then in Visual Studio: **Test**, **Run All Tests**.
+
+## The website (TheRoundRobin.Web)
+
+A fourth project: the public page that promotes the app. ASP.NET Core MVC in C#, one page:
+what it is, how it works, screenshots, vendors, price and contact.
+
+- `Controllers/HomeController.cs` and `Views/Home/Index.cshtml` are the page. `Views/Shared/_Layout.cshtml` is the header and footer.
+- Price, vendor list, contact email and the Google Play link are in `appsettings.json` under `Site`. Change them there and the page follows.
+- Screenshots are in `wwwroot/img`. They were taken from the app itself.
+
+Run it: right-click **TheRoundRobin.Web**, **Debug**, **Start New Instance**. It opens on `http://localhost:5090`.
