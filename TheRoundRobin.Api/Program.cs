@@ -17,6 +17,7 @@ builder.Services.AddSingleton<ILegalDocumentStore, MongoLegalDocumentStore>();
 builder.Services.AddSingleton<IAlertAdminStore, MongoAlertAdminStore>();
 builder.Services.AddSingleton<IInsightAdminStore, MongoInsightAdminStore>();
 builder.Services.AddSingleton<IInsightRevisionStore, MongoInsightRevisionStore>();
+builder.Services.AddSingleton<ISettingsStore, MongoSettingsStore>();
 
 // Every animation template the API knows. Adding one means adding an ITemplateSchema here.
 builder.Services.AddSingleton<ITemplateSchema, ConnectionFlowSchema>();

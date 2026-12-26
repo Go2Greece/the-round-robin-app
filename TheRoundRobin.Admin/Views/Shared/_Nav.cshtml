@@ -1,6 +1,6 @@
 @{
     // The one place the sidebar is defined. Every admin page shares it.
-    // Content Schedule, Subscribers and Settings are still placeholders.
+    // Content Schedule and Subscribers are still placeholders.
     var current = ViewData["Nav"] as string ?? "Dashboard";
 
     (string Name, string Href, string Icon)[] items =
@@ -12,7 +12,7 @@
         ("Alerts & News",    Url.Action("Index", "Alerts") ?? "/admin/alerts", "bell"),
         ("Subscribers",      "#", "people"),
         ("Legal Documents",  Url.Action("Index", "LegalDocuments") ?? "/admin/legal-documents", "scroll"),
-        ("Settings",         "#", "cog"),
+        ("Settings",         Url.Action("Index", "Settings") ?? "/admin/settings", "cog"),
     ];
 }
 

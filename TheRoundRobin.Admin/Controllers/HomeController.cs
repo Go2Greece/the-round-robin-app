@@ -5,7 +5,7 @@ using TheRoundRobin.Admin.Services;
 namespace TheRoundRobin.Admin.Controllers;
 
 public class HomeController(
-    InsightApiClient insights, VendorApiClient vendors) : Controller
+    InsightApiClient insights, VendorApiClient vendors, SettingsApiClient settings) : Controller
 {
     /// <summary>
     /// The dashboard. Everything on it is real except the subscriber count, which has nothing
@@ -25,6 +25,11 @@ public class HomeController(
 
         var statuses = await insights.StatusesAsync(ct);
         model.Statuses = statuses.Value ?? [];
+
+        // What counts as running low, as configured in Settings. Read per request, so a change
+        // colours the tile on the next load. The built-in defaults stand in if it cannot be read.
+        var configured = await settings.GetAsync(ct);
+        model.Thresholds = (configured.Value ?? new AdministrationSettings()).Thresholds;
 
         model.TotalVendors = model.Vendors.Count(v => v.Active);
 

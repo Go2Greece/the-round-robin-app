@@ -10,9 +10,19 @@ namespace TheRoundRobin.Admin.Controllers;
 /// </summary>
 [Route("admin/lessons")]
 public class LessonsController(
-    InsightApiClient insights, VendorApiClient vendors, ILogger<LessonsController> log) : Controller
+    InsightApiClient insights, VendorApiClient vendors, SettingsApiClient settings,
+    ILogger<LessonsController> log) : Controller
 {
-    private const int PageSize = 25;
+    /// <summary>
+    /// How many lessons a page shows, as configured in Settings. Read per request, so a change
+    /// takes effect on the next page load without restarting anything. If the settings cannot be
+    /// read the built-in default is used rather than failing the page.
+    /// </summary>
+    private async Task<int> PageSizeAsync(CancellationToken ct)
+    {
+        var result = await settings.GetAsync(ct);
+        return result.Value?.LessonsPageSize ?? AdministrationSettings.Defaults.LessonsPageSize;
+    }
 
     // GET /admin/lessons
     [HttpGet("")]
@@ -20,7 +30,7 @@ public class LessonsController(
     {
         var model = new InsightListViewModel { Filter = filter };
 
-        var page = await insights.ListAsync(filter, PageSize, ct);
+        var page = await insights.ListAsync(filter, await PageSizeAsync(ct), ct);
         if (page.Ok && page.Value is not null) model.Page = page.Value;
         else model.Error = page.Message;
 

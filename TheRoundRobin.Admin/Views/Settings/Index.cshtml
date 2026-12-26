@@ -1,0 +1,100 @@
+@model SettingsForm
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["Nav"] = "Settings";
+}
+
+<div class="head">
+    <div>
+        <h1>Settings</h1>
+        <p class="sub">
+            How the administration application behaves. Changes apply the next time each page loads;
+            nothing needs restarting.
+        </p>
+    </div>
+    <div class="head-side">
+        @if (Model.Stored && Model.UpdatedAt is { } when)
+        {
+            <span class="stamp">Last updated @when.ToLocalTime().ToString("d MMM yyyy, HH:mm")</span>
+        }
+        else
+        {
+            <span class="stamp faintly">Never saved — running on the built-in defaults</span>
+        }
+    </div>
+</div>
+
+<form method="post" id="settings-form" novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="bad"></div>
+
+    @* ---- A. Pagination ---------------------------------------------------------------- *@
+    <fieldset class="group">
+        <legend>Pagination</legend>
+
+        <div class="field narrow">
+            <label asp-for="LessonsPageSize"></label>
+            <input asp-for="LessonsPageSize" type="number" min="1" max="200" step="1" id="pageSize">
+            <span asp-validation-for="LessonsPageSize" class="bad small"></span>
+            <span class="help">How many lessons the Lessons list shows at once. Between 1 and 200.</span>
+        </div>
+    </fieldset>
+
+    @* ---- B. Content availability ------------------------------------------------------ *@
+    <fieldset class="group">
+        <legend>Content availability</legend>
+        <p class="help">
+            What counts as running low on scheduled lessons. These colour the Scheduled lessons tile
+            on the dashboard, so a shortage is visible without going looking for it.
+        </p>
+
+        <div class="two">
+            <div class="field narrow">
+                <label asp-for="ScheduledLessonsCriticalThreshold"></label>
+                <input asp-for="ScheduledLessonsCriticalThreshold" type="number" min="1" step="1" id="critical">
+                <span asp-validation-for="ScheduledLessonsCriticalThreshold" class="bad small"></span>
+                <span class="help">Below this, the tile turns red.</span>
+            </div>
+
+            <div class="field narrow">
+                <label asp-for="ScheduledLessonsWarningThreshold"></label>
+                <input asp-for="ScheduledLessonsWarningThreshold" type="number" min="1" step="1" id="warning">
+                <span asp-validation-for="ScheduledLessonsWarningThreshold" class="bad small"></span>
+                <span class="help">Below this, amber. At or above it, green.</span>
+            </div>
+        </div>
+
+        @* The preview is the dashboard tile itself, in all three states, drawn from the values in
+           the boxes rather than from what is saved, so the effect is visible before committing. *@
+        <div class="preview-bands" id="bands" aria-live="polite">
+            <article class="tile tone-critical">
+                <div class="k">Scheduled lessons</div>
+                <div class="v" data-band="critical">—</div>
+                <div class="n" data-note="critical"></div>
+            </article>
+            <article class="tile tone-warning">
+                <div class="k">Scheduled lessons</div>
+                <div class="v" data-band="warning">—</div>
+                <div class="n" data-note="warning"></div>
+            </article>
+            <article class="tile tone-healthy">
+                <div class="k">Scheduled lessons</div>
+                <div class="v" data-band="healthy">—</div>
+                <div class="n" data-note="healthy"></div>
+            </article>
+        </div>
+        <p class="bad small" id="band-error" hidden></p>
+    </fieldset>
+
+    <div class="actions">
+        <button type="submit" class="btn">Save settings</button>
+        <button type="button" class="btn btn-quiet" id="restore">Restore defaults</button>
+        <span class="help" id="restore-note" hidden>
+            Defaults filled in. Nothing is stored until you save.
+        </span>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/settings.js" asp-append-version="true"></script>
+}

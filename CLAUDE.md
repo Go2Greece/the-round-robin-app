@@ -143,6 +143,16 @@ without asking. Treat unresolved decisions as unresolved.
   named those six; nothing in the app or the API treats the middle four differently from draft, and
   no content uses them, so they read zero. *Needs Graham's nod before any of them means anything.*
   The ten statuses above are now implemented end to end, but only `published` is what the app reads.
+- **Administration settings live in `rr_settings`.** One document, `key: "administration"`,
+  holding `lessonsPageSize`, `scheduledLessonsCriticalThreshold` and
+  `scheduledLessonsWarningThreshold`. There is no create step: the first save upserts on the key,
+  so there is never a second document. A read with nothing stored returns the defaults (20, 10,
+  50) rather than nothing, and says `stored: false`, so every caller has usable values from the
+  first run. The defaults are named once in `SettingsDocument.Defaults` and mirrored in the
+  Admin's own model, which is what Restore defaults fills in. `GET`/`PUT /api/admin/settings`,
+  behind the usual keys; validation (page size 1-200, warning above critical) runs on the server
+  as well as in the browser. Both settings are read per request, so a change takes effect on the
+  next page load with nothing restarted.
 - **Settings added on request.** Narration (drives a speaker button on the player; no audio exists yet) and
   Sticky diagram (pins the diagram and controls while the text scrolls; default off).
 - **Pricing in use (provisional).** EUR 9 a month including 3 vendors, EUR 2 per extra vendor, 3-day free trial,
@@ -212,10 +222,11 @@ atomic claim and template validation all still apply. Configuration is two envir
 - `TheRoundRobin.Api.Tests`: 87 pass against a local MongoDB, not Atlas.
 - Not yet confirmed: the app reading from the API on the emulator, and the status-bar padding fix in
   `MainPage.cs`.
-- The Admin has four working modules, all over the API and never straight to Mongo: Vendors (full
+- The Admin has five working modules, all over the API and never straight to Mongo: Vendors (full
   CRUD), Legal Documents (read and update only), Alerts & News (full CRUD, with vendor targeting,
-  scheduling, expiry and withdrawal) and Lessons (the list, a five-tab editor and every workflow
-  move). Content Schedule, Subscribers and Settings are still stubs.
+  scheduling, expiry and withdrawal) Lessons (the list, a five-tab editor and every workflow
+  move) and Settings (pagination and the content-availability thresholds, with a live preview).
+  Content Schedule and Subscribers are still stubs.
 - The dashboard is real throughout but one tile. Active vendors, Published lessons, Scheduled
   lessons and Recently added lessons all come from the API; Active subscribers shows an em dash
   and says subscriber accounts are not built, because nothing produces that figure. The Lessons
