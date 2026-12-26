@@ -72,6 +72,13 @@ So this splits in two, and the first half can be built without the second: ask t
 hold the answer in the same local state the vendor selection already uses, and persist it when
 accounts arrive.
 
+Where it goes, when the time comes: `V.subscribe` in `views.js`, as a band above
+`Choose your vendors`. A radio group rather than the vendor grid's toggles, since exactly one
+applies. `RR.state` gains `role`, the trial button stays disabled until one is picked, and
+`signout` clears it. Store the id, never the label, so the wording can change without touching
+anybody's stored answer. Four ids: `engineer`, `ciso`, `recruitment-consultant`,
+`project-manager`. A morning's work.
+
 **One decision has to come first, because everything else follows from it.** How does a job title
 change what somebody reads?
 
