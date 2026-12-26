@@ -58,9 +58,19 @@ The point is the pitch, not the subject: the same topic aimed at the right techn
 level. A CISO wants what a vulnerability costs and who has to act; an engineer wants the mechanism;
 a recruitment consultant wants the vocabulary well enough to talk to candidates.
 
-**Blocked on subscriber accounts.** There is no registration yet, no Google Sign-In and no
-`rr_users` document being written, so there is nowhere to put the answer. Preferences live inside
-the user document, so the field belongs there alongside the vendor selection.
+**The screen flow exists; the backend does not.** The app already has the journey: Welcome,
+`Continue with Google`, then `Choose your vendors` and `Start my 3-day free trial`. A job title
+step belongs in that flow, next to the vendor choice, and the screen is a morning's work.
+
+What is missing is underneath it. `Continue with Google` sets `signedIn = true` in local state and
+navigates; it talks to nothing. `remote.js` only reads. The API is read-only and has no route that
+writes a user, and nothing creates an `rr_users` document, so today there is nowhere to put the
+answer and nothing to read it back from. Preferences live inside the user document, so the field
+belongs there alongside the vendor selection once that document is being written.
+
+So this splits in two, and the first half can be built without the second: ask the question and
+hold the answer in the same local state the vendor selection already uses, and persist it when
+accounts arrive.
 
 **One decision has to come first, because everything else follows from it.** How does a job title
 change what somebody reads?
