@@ -1,0 +1,28 @@
+{
+  "duration": 54,
+  "lanes": [
+    { "id": "browser", "name": "Browser", "note": "the user", "appearAt": 0.4 },
+    { "id": "apm", "name": "BIG-IP APM", "note": "service provider", "appearAt": 1.2 },
+    { "id": "idp", "name": "Identity provider", "note": "Entra ID", "appearAt": 2 }
+  ],
+  "messages": [
+    { "from": "browser", "to": "apm", "label": "GET /app", "at": 4, "settleAt": 7 },
+    { "from": "apm", "to": "browser", "label": "302 + SAML AuthnRequest", "at": 8, "settleAt": 11,
+      "note": "APM has no session, so it asks the IdP to authenticate the user", "noteUntil": 15 },
+    { "from": "browser", "to": "idp", "label": "AuthnRequest", "at": 13, "settleAt": 16 },
+    { "from": "idp", "to": "browser", "label": "Login page", "at": 18, "settleAt": 21 },
+    { "from": "browser", "to": "idp", "label": "Credentials + MFA", "at": 23, "settleAt": 26 },
+    { "from": "idp", "to": "browser", "label": "Signed SAML assertion", "at": 28, "settleAt": 32,
+      "emphasis": true, "note": "The assertion travels through the browser, never directly", "noteUntil": 38 },
+    { "from": "browser", "to": "apm", "label": "POST assertion to ACS", "at": 34, "settleAt": 38 },
+    { "from": "apm", "to": "browser", "label": "Session cookie, app follows", "at": 41, "settleAt": 45,
+      "note": "APM validates the signature, then creates the access session", "noteUntil": 54 }
+  ],
+  "captions": [
+    { "at": 0,  "text": "Three parties. APM is the service provider; it never talks to the IdP directly." },
+    { "at": 13, "text": "The browser carries the request to the identity provider." },
+    { "at": 28, "text": "The IdP signs an assertion and hands it back through the browser." },
+    { "at": 41, "text": "APM validates the signature and opens the session. The user reaches the app." }
+  ],
+  "parts": [0, 28]
+}

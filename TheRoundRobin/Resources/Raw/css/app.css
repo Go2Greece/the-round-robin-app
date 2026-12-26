@@ -234,3 +234,24 @@ h1,h2,h3,p{margin:0}
 .src{position:absolute;left:0;right:0;top:0;height:3px;z-index:5;background:#b9bfd6;pointer-events:none}
 .src.live{background:#1f7a4d}
 .src-note{margin-top:4px;font-size:13px;line-height:18px;color:var(--muted)}
+
+/* Template: sequence-ladder. Parties across the top, lifelines down, messages stepping down
+   between them. Built from connection-flow's box and caption styles so the two read as one
+   family: same hairlines, same type, same navy. */
+.sq-party{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;gap:1px;padding:6px 6px;min-height:46px;border:1px solid var(--hair);border-radius:8px;
+  background:#f3f4fb;text-align:center}
+.sq-party b{font-size:11px;line-height:14px;font-weight:600;color:#252959}
+.sq-party span{font-size:9px;line-height:12px;color:#6b72a6}
+.sq-life{position:absolute;width:2px;background:repeating-linear-gradient(to bottom,#dce0f2 0,#dce0f2 4px,transparent 4px,transparent 8px)}
+.sq-row{position:absolute;inset:0;pointer-events:none}
+.sq-line{position:absolute;border-radius:1px}
+.sq-head{position:absolute;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;
+  border-left:7px solid transparent;border-right:7px solid transparent}
+.sq-lab{position:absolute;font-size:9.5px;line-height:12px;font-weight:600;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.sq-lab i{display:inline-block;background:#fff;padding:0 4px;border-radius:3px;font-style:normal;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.sq-dot{position:absolute;width:6px;height:6px;border-radius:50%}
+.sq-note{position:absolute;left:10px;right:10px;font-size:9px;line-height:12px;color:#6b72a6;text-align:center;
+  font-style:italic}
