@@ -77,6 +77,16 @@ without asking. Treat unresolved decisions as unresolved.
   per-user enforcement needs subscriber accounts, which do not exist.
 - **The alert projection is an allow-list too**, for the reason the insight one is: `status`,
   `sendPush`, `allVendors` and `vendors` are administration's business and never reach the app.
+- **The sample alerts were corrected.** `database/fix-alert-organisations.js`, run from mongosh
+  against Atlas: dry run by default, `--eval "APPLY=true"` to write, idempotent, and it touches
+  only the six named documents and only while they still hold the wrong value. It fixed
+  `F5 BIG-IP` to `F5`, `NETSCALER` to `NetScaler` and `CLOUDFLARE` to `Cloudflare` with the
+  matching `vendors`, and made the three news alerts explicitly global. Nobody's feed changed:
+  all six already reached everybody because none carried targeting at all. The three news alerts
+  keep their organisation (`HMRC`, and two placeholders) because those name the subject of the
+  story rather than a vendor, and `All vendors` in that chip would say less. **What the app should
+  display as the organisation of a global alert is still open**, and editing one of those three in
+  the Admin will overwrite it with `All vendors` until that is decided.
 - **Alert targeting.** `rr_alerts` gained `allVendors`, `vendors`, `expiresAt`, `sendPush`,
   `createdAt` and a four-state `status` (draft, scheduled, published, withdrawn). A document with
   no `allVendors` field predates this and is read as global, which is how every alert behaved
