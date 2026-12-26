@@ -45,6 +45,7 @@ builder.Services.AddHttpClient(AdminApiOptions.WriteClient, c => UseApi(c, apiOp
 builder.Services.AddScoped<AdminApiClient>();
 builder.Services.AddScoped<VendorApiClient>();
 builder.Services.AddScoped<LegalDocumentApiClient>();
+builder.Services.AddScoped<AlertApiClient>();
 
 var auth = builder.Configuration.GetSection("AdminAuthentication").Get<AdminAuthenticationOptions>()
            ?? new AdminAuthenticationOptions();

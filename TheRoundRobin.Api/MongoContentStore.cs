@@ -20,6 +20,15 @@ public sealed class MongoContentStore : IContentStore
     private static readonly FilterDefinitionBuilder<BsonDocument> F = Builders<BsonDocument>.Filter;
     private static readonly FilterDefinition<BsonDocument> Published = F.Eq("status", "published");
 
+    /// <summary>
+    /// A live alert: published, its publication time reached, and not past any expiry. Documents
+    /// written before expiry existed simply have no expiresAt, so they stay live.
+    /// </summary>
+    private static FilterDefinition<BsonDocument> LiveAlert(DateTime nowUtc) =>
+        Published
+        & F.Lte("publishedAt", nowUtc)
+        & F.Or(F.Exists("expiresAt", false), F.Eq("expiresAt", BsonNull.Value), F.Gt("expiresAt", nowUtc));
+
     public async Task<bool> PingAsync(CancellationToken ct)
     {
         await _db.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: ct);
@@ -60,7 +69,7 @@ public sealed class MongoContentStore : IContentStore
 
     public async Task<List<Dictionary<string, object?>>> GetAlertListAsync(string? type, int limit, CancellationToken ct)
     {
-        var filter = Published;
+        var filter = LiveAlert(DateTime.UtcNow);
         if (!string.IsNullOrEmpty(type)) filter &= F.Eq("type", type);
         var docs = await Coll("alerts").Find(filter)
             .Sort(Builders<BsonDocument>.Sort.Descending("publishedAt"))
@@ -77,7 +86,7 @@ public sealed class MongoContentStore : IContentStore
 
     public async Task<Dictionary<string, object?>?> GetAlertAsync(string slug, CancellationToken ct)
     {
-        var doc = await Coll("alerts").Find(Published & F.Eq("slug", slug)).FirstOrDefaultAsync(ct);
+        var doc = await Coll("alerts").Find(LiveAlert(DateTime.UtcNow) & F.Eq("slug", slug)).FirstOrDefaultAsync(ct);
         return doc is null ? null : Plain(doc);
     }
 

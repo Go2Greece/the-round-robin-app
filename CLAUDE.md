@@ -61,6 +61,17 @@ without asking. Treat unresolved decisions as unresolved.
   `sections`/`paragraphs` shape `Resources/Raw/data/legal.js` already uses, and means no HTML is
   stored or trusted anywhere. Nothing converts between the two yet: `remote.js` does not fetch legal
   documents, so the app still reads the bundled file.
+- **Alert targeting.** `rr_alerts` gained `allVendors`, `vendors`, `expiresAt`, `sendPush`,
+  `createdAt` and a four-state `status` (draft, scheduled, published, withdrawn). A document with
+  no `allVendors` field predates this and is read as global, which is how every alert behaved
+  before. Stored casing is unchanged and must stay: `type` lower-case, `severity` UPPER-CASE (the
+  app writes it straight into a class attribute), `status` lower-case. A section's `steps` must be
+  absent rather than an empty array: the app branches on its truthiness and `[]` is truthy in JS.
+  The app has CSS for CRITICAL, HIGH and MEDIUM only, so LOW and INFORMATIONAL render unstyled
+  until two rules are added to the app's CSS.
+- **Per-user alert state.** `rr_user_alerts`, one document per user and alert, written only when
+  the user acts. Each state is its own nullable timestamp, so one action never resets another.
+  Unique index on `userId` + `alertId`.
 - **Settings added on request.** Narration (drives a speaker button on the player; no audio exists yet) and
   Sticky diagram (pins the diagram and controls while the text scrolls; default off).
 - **Pricing in use (provisional).** EUR 9 a month including 3 vendors, EUR 2 per extra vendor, 3-day free trial,
@@ -73,9 +84,10 @@ without asking. Treat unresolved decisions as unresolved.
 - `TheRoundRobin.Api.Tests` compiles and all 20 pass (run against a local MongoDB, not Atlas).
 - Not yet confirmed: the app reading from the API on the emulator, and the status-bar padding fix in
   `MainPage.cs`.
-- The Admin has two working modules, both over the API and never straight to Mongo: Vendors (full
-  CRUD) and Legal Documents (read and update only). Everything else in the sidebar is still a stub,
-  and the dashboard figures are still mock.
+- The Admin has three working modules, all over the API and never straight to Mongo: Vendors (full
+  CRUD), Legal Documents (read and update only) and Alerts & News (full CRUD, with vendor
+  targeting, scheduling, expiry and withdrawal). Lessons, Content Schedule, Subscribers and
+  Settings are still stubs, and the dashboard figures are still mock.
 - `android:usesCleartextTraffic="true"` is on so the emulator can call the local API over HTTP.
   Turn it off once the API is on HTTPS.
 

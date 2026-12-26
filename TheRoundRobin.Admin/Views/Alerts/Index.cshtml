@@ -1,0 +1,193 @@
+@model AlertListViewModel
+@{
+    ViewData["Title"] = "Alerts & news";
+    ViewData["Nav"] = "Alerts & News";
+    var f = Model.Filter;
+    var r = Model.Results;
+}
+
+<div class="head">
+    <div>
+        <h1>Alerts &amp; news</h1>
+        <p class="sub">Security advisories and industry news, targeted by vendor.</p>
+    </div>
+    <a class="btn" asp-action="Create">Add alert</a>
+</div>
+
+<form method="get" class="filters" role="search">
+    <input type="search" name="search" value="@f.Search" placeholder="Search title or organisation" aria-label="Search alerts">
+
+    <select name="vendor" aria-label="Vendor">
+        <option value="">All vendors</option>
+        @foreach (var v in Model.Vendors)
+        {
+            <option value="@v.Slug" selected="@(f.Vendor == v.Slug)">@v.Name</option>
+        }
+    </select>
+
+    <select name="type" aria-label="Type">
+        <option value="">Any type</option>
+        @foreach (var t in Enum.GetValues<AlertType>())
+        {
+            <option value="@t" selected="@(f.Type == t)">@t</option>
+        }
+    </select>
+
+    <select name="severity" aria-label="Severity">
+        <option value="">Any severity</option>
+        @foreach (var s in Enum.GetValues<AlertSeverity>())
+        {
+            <option value="@s" selected="@(f.Severity == s)">@s</option>
+        }
+    </select>
+
+    <select name="status" aria-label="Status">
+        <option value="">Any status</option>
+        @foreach (var s in Enum.GetValues<AlertStatus>())
+        {
+            <option value="@s" selected="@(f.Status == s)">@s</option>
+        }
+    </select>
+
+    <button type="submit" class="btn btn-small">Filter</button>
+    @if (f.Any)
+    {
+        <a class="btn btn-small btn-quiet" asp-action="Index">Clear filters</a>
+    }
+</form>
+
+@if (r.Items.Count == 0)
+{
+    <div class="empty">
+        <h2>@(f.Any ? "Nothing matches those filters" : "No alerts yet")</h2>
+        <p>
+            @if (f.Any)
+            {
+                <text>Try a wider search, or clear the filters to see everything in <span class="mono">rr_alerts</span>.</text>
+            }
+            else
+            {
+                <text>Nothing is stored in <span class="mono">rr_alerts</span>, or the API could not be reached. Use <strong>Add alert</strong> to write the first one.</text>
+            }
+        </p>
+    </div>
+}
+else
+{
+    <section class="panel scroll">
+        <header class="ph">
+            <h2>@(f.Any ? "Matching alerts" : "All alerts")</h2>
+            <span class="count">@r.Total total · page @r.Page of @r.Pages</span>
+        </header>
+        <table class="rows">
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Organisation</th>
+                    <th scope="col">Target vendors</th>
+                    <th scope="col">Severity</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Published</th>
+                    <th scope="col">Expires</th>
+                    <th scope="col" class="right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in r.Items)
+                {
+                    <tr>
+                        <td class="title">
+                            <a class="rowlink" asp-action="Edit" asp-route-id="@a.Id">@a.Title</a>
+                            <div class="sub-line">@a.Summary</div>
+                        </td>
+                        <td><span class="pill pill-@a.Type.ToString().ToLowerInvariant()">@a.Type</span></td>
+                        <td>@a.Organisation</td>
+                        <td class="audience">
+                            @if (a.AllVendors)
+                            {
+                                <span class="pill pill-all">All vendors</span>
+                                @if (a.LegacyTargeting)
+                                {
+                                    <span class="hint-inline" title="No targeting stored, so it reaches everyone, as it always has.">legacy</span>
+                                }
+                            }
+                            else
+                            {
+                                @foreach (var slug in a.Vendors)
+                                {
+                                    <span class="chip">@(Model.Vendors.FirstOrDefault(v => v.Slug == slug)?.Name ?? slug)</span>
+                                }
+                            }
+                        </td>
+                        <td>
+                            @if (a.Severity is { } sev)
+                            {
+                                <span class="sev sev-@sev.ToString().ToLowerInvariant()">@sev</span>
+                            }
+                            else
+                            {
+                                <span class="dash">—</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="pill pill-@a.Status.ToString().ToLowerInvariant()">@a.Status</span>
+                            @if (a.IsExpired && a.Status == AlertStatus.Published)
+                            {
+                                <span class="pill pill-expired">Expired</span>
+                            }
+                        </td>
+                        <td class="mono nowrap">@(a.PublishedAt is { } p ? p.ToString("d MMM yyyy HH:mm") : "—")</td>
+                        <td class="mono nowrap">@(a.ExpiresAt is { } e ? e.ToString("d MMM yyyy HH:mm") : "—")</td>
+                        <td class="right actions">
+                            <a class="act" asp-action="Edit" asp-route-id="@a.Id">Edit</a>
+                            @if (a.Status == AlertStatus.Published)
+                            {
+                                <form method="post" asp-action="Withdraw" asp-route-id="@a.Id" class="inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="act act-warn"
+                                            data-confirm="Withdraw &quot;@a.Title&quot;? Subscribers will stop seeing it.">Withdraw</button>
+                                </form>
+                            }
+                            else if (a.Status == AlertStatus.Draft)
+                            {
+                                <form method="post" asp-action="Delete" asp-route-id="@a.Id" class="inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="title" value="@a.Title">
+                                    <button type="submit" class="act act-bad"
+                                            data-confirm="Delete the draft &quot;@a.Title&quot;? This cannot be undone.">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    @if (r.Pages > 1)
+    {
+        <nav class="pager" aria-label="Pages">
+            @if (r.Page > 1)
+            {
+                <a class="btn btn-small btn-quiet" asp-action="Index" asp-all-route-data="f.ToQuery(r.Page - 1)">&larr; Previous</a>
+            }
+            <span class="pager-at">Page @r.Page of @r.Pages</span>
+            @if (r.Page < r.Pages)
+            {
+                <a class="btn btn-small btn-quiet" asp-action="Index" asp-all-route-data="f.ToQuery(r.Page + 1)">Next &rarr;</a>
+            }
+        </nav>
+    }
+}
+
+@section Scripts {
+    <script>
+        /* One confirmation for every destructive action in the table. */
+        document.querySelectorAll('button[data-confirm]').forEach(function (b) {
+            b.addEventListener('click', function (e) {
+                if (!window.confirm(b.dataset.confirm)) e.preventDefault();
+            });
+        });
+    </script>
+}

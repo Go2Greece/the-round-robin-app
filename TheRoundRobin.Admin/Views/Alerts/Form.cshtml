@@ -1,0 +1,246 @@
+@model AlertForm
+@{
+    ViewData["Title"] = Model.IsNew ? "New alert" : "Edit " + Model.Title;
+    ViewData["Nav"] = "Alerts & News";
+}
+
+<div class="head">
+    <div>
+        <a class="back" asp-action="Index">&larr; Back to alerts</a>
+        <h1>@(Model.IsNew ? "New alert" : "Edit alert")</h1>
+        <p class="sub">
+            @if (Model.IsNew)
+            {
+                <text>Nothing reaches subscribers until you publish it.</text>
+            }
+            else
+            {
+                <text>Currently <strong>@Model.Status.ToString().ToLowerInvariant()</strong>. All times are UTC.</text>
+            }
+        </p>
+    </div>
+</div>
+
+<section class="panel form wide">
+    <form method="post" asp-action="@(Model.IsNew ? "Create" : "Edit")" asp-route-id="@Model.Id" id="alert-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Action" id="Action">
+
+        <div asp-validation-summary="ModelOnly" class="bad" role="alert"></div>
+
+        @* ---- A. Alert information ---------------------------------------------------- *@
+        <fieldset class="group">
+            <legend>Alert information</legend>
+
+            <div class="two">
+                <div class="field">
+                    <label asp-for="Type"></label>
+                    <select asp-for="Type" id="Type">
+                        @foreach (var t in Enum.GetValues<AlertType>())
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                    <span class="help">Security shows a shield and a severity in the app. News does not.</span>
+                </div>
+
+                <div class="field" id="severity-field">
+                    <label asp-for="Severity"></label>
+                    <select asp-for="Severity">
+                        @foreach (var sv in Enum.GetValues<AlertSeverity>())
+                        {
+                            <option value="@sv">@sv</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Severity" class="bad small"></span>
+                    <span class="help warn" id="sev-warning" hidden>
+                        The app has no styling for Low or Informational yet, so the badge will render plain.
+                    </span>
+                </div>
+            </div>
+
+            <div class="two">
+                <div class="field">
+                    <label asp-for="Organisation"></label>
+                    <input asp-for="Organisation" autocomplete="off" placeholder="F5, CISA, NCSC…">
+                    <span asp-validation-for="Organisation" class="bad small"></span>
+                    <span class="help">Who published it. Independent of which vendors it targets.</span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Title"></label>
+                    <input asp-for="Title" autocomplete="off">
+                    <span asp-validation-for="Title" class="bad small"></span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label asp-for="Summary"></label>
+                <textarea asp-for="Summary" rows="3"></textarea>
+                <span asp-validation-for="Summary" class="bad small"></span>
+                <span class="help">One or two sentences. This is what appears in the alert list in the app.</span>
+            </div>
+        </fieldset>
+
+        @* ---- B. Target audience -------------------------------------------------------- *@
+        <fieldset class="group">
+            <legend>Target audience</legend>
+
+            <label class="check big">
+                <input asp-for="AllVendors" id="AllVendors">
+                <span>Send to all subscribers, whatever vendors they follow</span>
+            </label>
+
+            <div class="vendor-grid" id="vendor-grid">
+                @foreach (var v in Model.Catalogue)
+                {
+                    <label class="check">
+                        <input type="checkbox" name="Vendors" value="@v.Slug"
+                               checked="@Model.Vendors.Contains(v.Slug)" class="vendor-box">
+                        <span>@v.Name</span>
+                    </label>
+                }
+            </div>
+            <span asp-validation-for="Vendors" class="bad small"></span>
+
+            <p class="audience-line" id="audience-line" aria-live="polite"></p>
+        </fieldset>
+
+        @* ---- C. Alert details ---------------------------------------------------------- *@
+        <fieldset class="group">
+            <legend>Alert details</legend>
+            <p class="help block">
+                What the app shows when a subscriber opens the alert. Leave it all empty and the app
+                falls back to the summary.
+            </p>
+
+            <div class="field narrow">
+                <label asp-for="DetailPublished"></label>
+                <input asp-for="DetailPublished" class="mono" placeholder="Thu 24 Dec 2026, 09:42">
+                <span class="help">The date line printed at the top, exactly as typed.</span>
+            </div>
+
+            <h4 class="sub-head">Facts</h4>
+            <div id="facts">
+                @for (var i = 0; i < Model.Facts.Count; i++)
+                {
+                    <div class="repeat">
+                        <input name="Facts[@i].Label" value="@Model.Facts[i].Label" placeholder="Label" aria-label="Fact label">
+                        <input name="Facts[@i].Value" value="@Model.Facts[i].Value" placeholder="Value" aria-label="Fact value">
+                        <label class="check tight" title="Show in a monospaced font">
+                            <input type="checkbox" name="Facts[@i].Mono" value="true" checked="@Model.Facts[i].Mono">
+                            <span>mono</span>
+                        </label>
+                        <button type="button" class="act act-bad drop">Remove</button>
+                    </div>
+                }
+            </div>
+            <button type="button" class="btn btn-small btn-quiet" id="add-fact">Add fact</button>
+
+            <h4 class="sub-head">Sections</h4>
+            <div id="sections">
+                @for (var i = 0; i < Model.Sections.Count; i++)
+                {
+                    <div class="repeat block">
+                        <input name="Sections[@i].Title" value="@Model.Sections[i].Title" placeholder="Heading" aria-label="Section heading">
+                        <textarea name="Sections[@i].Text" rows="3" placeholder="Prose for this section">@Model.Sections[i].Text</textarea>
+                        <textarea name="Sections[@i].StepsText" rows="3" placeholder="Or a numbered list: one step per line">@Model.Sections[i].StepsText</textarea>
+                        <span class="help">Fill in one or the other. Steps win if both are filled.</span>
+                        <button type="button" class="act act-bad drop">Remove section</button>
+                    </div>
+                }
+            </div>
+            <button type="button" class="btn btn-small btn-quiet" id="add-section">Add section</button>
+            <span asp-validation-for="Sections" class="bad small"></span>
+
+            <div class="field">
+                <label asp-for="SourcesText"></label>
+                <textarea asp-for="SourcesText" rows="3" placeholder="One source per line"></textarea>
+            </div>
+        </fieldset>
+
+        @* ---- D. Publication ------------------------------------------------------------ *@
+        <fieldset class="group">
+            <legend>Publication</legend>
+
+            <div class="two">
+                <div class="field">
+                    <label asp-for="PublishedAt"></label>
+                    <input asp-for="PublishedAt" type="datetime-local" id="PublishedAt"
+                           value="@(Model.PublishedAt?.ToString("yyyy-MM-ddTHH:mm"))">
+                    <span asp-validation-for="PublishedAt" class="bad small"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="ExpiresAt"></label>
+                    <input asp-for="ExpiresAt" type="datetime-local"
+                           value="@(Model.ExpiresAt?.ToString("yyyy-MM-ddTHH:mm"))">
+                    <span asp-validation-for="ExpiresAt" class="bad small"></span>
+                    <span class="help">Optional. After this the alert leaves the app automatically.</span>
+                </div>
+            </div>
+
+            <p class="help block tz">
+                Both times are <strong>UTC</strong>, stored and displayed. Your browser is
+                <span class="mono" id="local-tz">—</span>, so check the conversion before scheduling.
+            </p>
+
+            <label class="check big">
+                <input asp-for="SendPush" id="SendPush">
+                <span>Send a push notification when this is published</span>
+            </label>
+            <p class="help block warn">
+                The preference is stored, but nothing is delivered: there is no device registry yet.
+                See the notes in CLAUDE.md.
+            </p>
+        </fieldset>
+
+        <div class="readonly">
+            @if (!Model.IsNew)
+            {
+                <div><span class="k">MongoDB id</span><span class="v mono small">@Model.Id</span></div>
+                <div><span class="k">Slug</span><span class="v mono">@Model.Slug</span></div>
+                <div><span class="k">Created</span><span class="v mono">@(Model.CreatedAt is { } c ? c.ToString("d MMM yyyy HH:mm") + " UTC" : "—")</span></div>
+                <div><span class="k">Last updated</span><span class="v mono">@(Model.UpdatedAt is { } u ? u.ToString("d MMM yyyy HH:mm") + " UTC" : "—")</span></div>
+            }
+            else
+            {
+                <div><span class="k">Slug</span><span class="v">Generated from the title when you save.</span></div>
+            }
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-quiet" data-action="draft">Save as draft</button>
+            <button type="button" class="btn btn-quiet" id="preview-btn">Preview</button>
+            <button type="submit" class="btn btn-quiet" data-action="schedule">Schedule</button>
+            <button type="submit" class="btn" data-action="publish" id="publish-btn">Publish now</button>
+            @if (!Model.IsNew && Model.Status == AlertStatus.Published)
+            {
+                <button type="submit" class="btn btn-warn" data-action="withdraw" id="withdraw-btn">Withdraw</button>
+            }
+            <a class="btn btn-quiet" asp-action="Index" id="cancel">Cancel</a>
+        </div>
+    </form>
+</section>
+
+<dialog class="ask wide" id="preview-dialog">
+    <h2>Alert preview</h2>
+    <p class="hint">As a subscriber would see it. Nothing has been saved.</p>
+    <div class="phone" id="preview-body"></div>
+    <div class="row">
+        <button type="button" class="btn btn-quiet" id="preview-close">Close</button>
+    </div>
+</dialog>
+
+<dialog class="ask" id="confirm-dialog">
+    <h2 id="confirm-title">Publish this alert?</h2>
+    <p id="confirm-body"></p>
+    <div class="row">
+        <button type="button" class="btn btn-quiet" id="confirm-no">Cancel</button>
+        <button type="button" class="btn" id="confirm-yes">Confirm</button>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/alert-form.js" asp-append-version="true"></script>
+}

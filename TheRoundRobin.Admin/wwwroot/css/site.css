@@ -238,3 +238,115 @@ textarea.editor:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rg
 
 input[readonly]{background:var(--band);color:var(--muted);cursor:default}
 input[readonly]:focus{outline:0;border-color:var(--hair);box-shadow:none}
+
+/* ---- Alerts & news ----------------------------------------------------- */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px;
+  padding:14px 16px;background:var(--card);border:1px solid var(--hair);border-radius:12px}
+.filters input[type=search]{flex:1 1 260px;min-width:200px;padding:9px 12px;border:1px solid var(--hair);
+  border-radius:9px;font:inherit;font-size:14px;color:var(--ink);background:var(--card)}
+.filters select{padding:9px 10px;border:1px solid var(--hair);border-radius:9px;font:inherit;
+  font-size:14px;color:var(--ink);background:var(--card)}
+.filters input:focus,.filters select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
+.btn-small{padding:8px 14px;font-size:14px}
+
+/* severity: the five levels, loudest to quietest */
+.sev{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.sev-critical{background:#fdeaea;color:#a81d1d;border:1px solid #f2bcbc}
+.sev-high{background:#fdf0e6;color:#a8541d;border:1px solid #f2d0b4}
+.sev-medium{background:#fdf8e3;color:#8a6b10;border:1px solid #efe0a8}
+.sev-low{background:#eaf0fd;color:#2c47b8;border:1px solid #bfcdf4}
+.sev-informational{background:var(--band);color:var(--muted);border:1px solid var(--hair)}
+
+/* type and status */
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;
+  letter-spacing:.03em;white-space:nowrap}
+.pill-security{background:#fdeaea;color:#a81d1d}
+.pill-news{background:var(--band);color:var(--body)}
+.pill-draft{background:var(--band);color:var(--muted);border:1px solid var(--hair)}
+.pill-scheduled{background:#eaf0fd;color:#2c47b8;border:1px solid #bfcdf4}
+.pill-published{background:#e7f5ec;color:#1d7a43;border:1px solid #b9e0c8}
+.pill-withdrawn{background:#fdeaea;color:#a81d1d;border:1px solid #f2bcbc}
+.pill-expired{background:#f1f1f4;color:#6b7391;border:1px solid var(--hair);margin-left:5px}
+.pill-all{background:#eef0fb;color:#3b4aa8;border:1px solid #ccd3f3}
+
+.chip{display:inline-block;padding:2px 8px;margin:2px 3px 2px 0;border-radius:7px;
+  background:var(--band);border:1px solid var(--hair);font-size:12px;color:var(--body)}
+.audience{max-width:220px}
+.hint-inline{margin-left:5px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dash{color:var(--muted)}
+form.inline{display:inline}
+.act-warn{color:#a8541d}
+.btn-warn{background:#a8541d}
+.btn-warn:hover{background:#8e4616}
+
+.pager{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:20px}
+.pager-at{font-size:14px;color:var(--muted)}
+
+/* form groups */
+fieldset.group{border:0;padding:0;margin:0 0 34px}
+fieldset.group legend{padding:0;margin-bottom:16px;font-size:13px;font-weight:700;color:var(--accent);
+  letter-spacing:.07em;text-transform:uppercase}
+.sub-head{margin:22px 0 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.help.block{display:block;margin:0 0 16px;font-size:13.5px;color:var(--muted);max-width:70ch}
+.help.warn{color:#8a5a10}
+.help.tz{margin-top:4px}
+.field.narrow{max-width:340px}
+
+.check{display:flex;align-items:center;gap:9px;font-size:14.5px;color:var(--ink);cursor:pointer;padding:5px 0}
+.check.big{font-weight:600;margin-bottom:12px}
+.check.tight{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.check input{width:17px;height:17px;accent-color:var(--blue);cursor:pointer}
+
+.vendor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 18px;
+  padding:14px 16px;background:var(--band);border:1px solid var(--hair);border-radius:11px}
+.vendor-grid.off{opacity:.45}
+.vendor-grid.off .check{cursor:not-allowed}
+.audience-line{margin:12px 0 0;padding:11px 14px;background:#eef0fb;border:1px solid #ccd3f3;
+  border-radius:9px;font-size:13.5px;color:#2f3a7a}
+
+.repeat{display:flex;gap:10px;align-items:center;margin-bottom:9px}
+.repeat.block{flex-direction:column;align-items:stretch;padding:14px;margin-bottom:12px;
+  background:var(--band);border:1px solid var(--hair);border-radius:11px}
+.repeat input,.repeat textarea{flex:1;padding:9px 12px;border:1px solid var(--hair);border-radius:9px;
+  font:inherit;font-size:14.5px;color:var(--ink);background:var(--card)}
+.repeat.block input,.repeat.block textarea{margin-bottom:8px}
+.repeat textarea{resize:vertical}
+.repeat input:focus,.repeat textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
+.repeat .drop{flex:none;background:none;border:0;font:inherit;font-size:13px;cursor:pointer;padding:4px 6px}
+.repeat.block .drop{align-self:flex-start}
+
+/* the preview, shaped like the app's alert page */
+dialog.ask.wide{max-width:560px;width:92vw}
+.phone{max-height:62vh;overflow-y:auto;padding:20px 22px;margin:14px 0 18px;
+  background:var(--card);border:1px solid var(--hair);border-radius:12px}
+.p-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.p-cat{font-size:11px;font-weight:800;letter-spacing:.07em;padding:3px 8px;border-radius:6px}
+.p-cat.sec{background:#fdeaea;color:#a81d1d}
+.p-cat.news{background:var(--band);color:var(--body)}
+.p-dot{color:var(--muted)}
+.p-org{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--body)}
+.p-title{margin:0 0 6px;font-size:19px;font-weight:700;line-height:1.3;color:var(--ink)}
+.p-date{font-size:12.5px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--hair)}
+.p-fact{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid var(--hair)}
+.p-l{flex:0 0 150px;font-size:13px;color:var(--muted)}
+.p-v{flex:1;font-size:13.5px;color:var(--ink)}
+.p-v.mono{font-family:"Fira Mono",ui-monospace,monospace;font-size:12.5px}
+.p-body{padding-top:14px}
+.p-body h4{margin:16px 0 6px;font-size:14.5px;font-weight:700;color:var(--ink)}
+.p-body h4:first-child{margin-top:0}
+.p-body p{margin:0 0 10px;font-size:14px;line-height:1.65;color:var(--body)}
+.p-body ol{margin:0 0 10px;padding-left:20px}
+.p-body li{font-size:14px;line-height:1.65;color:var(--body);margin-bottom:4px}
+.p-src{padding:7px 0;font-size:13px;color:var(--blue);border-bottom:1px solid var(--hair)}
+.p-aud{margin:14px 0 0;padding:10px 12px;background:var(--band);border-radius:9px;
+  font-size:12.5px;color:var(--muted)}
+
+/* The alerts table carries nine columns, so give the text room and let it scroll
+   rather than be clipped by the panel. */
+.panel.scroll{overflow-x:auto}
+.rows .title{min-width:230px}
+.rows td.title .sub-line{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden;max-width:300px}
+.rows .audience{min-width:150px}
+.rows .actions{white-space:nowrap}

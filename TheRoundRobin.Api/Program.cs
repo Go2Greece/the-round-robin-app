@@ -1,7 +1,9 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using TheRoundRobin.Api;
 using TheRoundRobin.Api.Admin;
+using TheRoundRobin.Api.Alerts;
 using TheRoundRobin.Api.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,9 +13,18 @@ builder.Services.AddSingleton<MongoConnection>();
 builder.Services.AddSingleton<IContentStore, MongoContentStore>();
 builder.Services.AddSingleton<IVendorAdminStore, MongoVendorAdminStore>();
 builder.Services.AddSingleton<ILegalDocumentStore, MongoLegalDocumentStore>();
+builder.Services.AddSingleton<IAlertAdminStore, MongoAlertAdminStore>();
+builder.Services.AddSingleton<IUserAlertStore, MongoUserAlertStore>();
 
 // Keep property names exactly as they are stored in the database.
-builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.PropertyNamingPolicy = null);
+// Property names are left exactly as the C# spells them, because the mobile app reads them that
+// way. Enums travel as their names ("Security", "Critical"), not as numbers: the mobile endpoints
+// return plain dictionaries and carry no enums, so they are unaffected.
+builder.Services.AddControllers().AddJsonOptions(o =>
+{
+    o.JsonSerializerOptions.PropertyNamingPolicy = null;
+    o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // The administration endpoints are behind an API key. The mobile endpoints carry no [Authorize]
 // attribute and are unaffected: there is no fallback policy here on purpose.
@@ -51,6 +62,10 @@ app.MapGet("/", () => Results.Redirect("/api/health"));
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<IVendorAdminStore>()
+        .EnsureIndexesAsync(CancellationToken.None);
+    await scope.ServiceProvider.GetRequiredService<IAlertAdminStore>()
+        .EnsureIndexesAsync(CancellationToken.None);
+    await scope.ServiceProvider.GetRequiredService<IUserAlertStore>()
         .EnsureIndexesAsync(CancellationToken.None);
 }
 

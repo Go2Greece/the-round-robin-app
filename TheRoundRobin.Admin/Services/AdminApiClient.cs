@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace TheRoundRobin.Admin.Services;
@@ -11,7 +12,12 @@ namespace TheRoundRobin.Admin.Services;
 /// </summary>
 public sealed class AdminApiClient(IHttpClientFactory factory, ILogger<AdminApiClient> log)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    // The API sends enums by name ("Security", "Critical"), so the converter is needed in both
+    // directions: without it a value like "Security" fails to parse and the whole response is lost.
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     public Task<ApiResult<T>> GetAsync<T>(string path, CancellationToken ct) =>
         SendAsync<T>(AdminApiOptions.ReadClient, new HttpRequestMessage(HttpMethod.Get, path), ct);
