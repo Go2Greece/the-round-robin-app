@@ -1,0 +1,35 @@
+@model AdminSettings
+@{
+    ViewData["Title"] = "Overview";
+}
+
+<section class="hero">
+    <div class="wrap">
+        <div class="eyebrow">Administration</div>
+        <h1>The Round Robin admin</h1>
+        <p class="lead">
+            The internal site for managing vendors, insights and alerts. It is a separate
+            ASP.NET Core MVC project from the public website and runs on its own port.
+        </p>
+
+        <div class="facts">
+            <div class="fact">
+                <div class="k">API</div>
+                <div class="v mono">@(string.IsNullOrWhiteSpace(Model.ApiBase) ? "not configured" : Model.ApiBase)</div>
+            </div>
+            <div class="fact">
+                <div class="k">Database</div>
+                <div class="v mono">Go2Greece · rr_ collections</div>
+            </div>
+            <div class="fact">
+                <div class="k">Screens built</div>
+                <div class="v">None yet</div>
+            </div>
+        </div>
+
+        <p class="note">
+            This is the project shell only. No management screens have been written, and nothing
+            here reads from or writes to the database yet.
+        </p>
+    </div>
+</section>
