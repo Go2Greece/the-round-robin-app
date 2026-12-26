@@ -193,6 +193,18 @@ a third of a megabyte, which is nothing. **Size was never the problem. The app r
       call it for the templates that exist and their rules, the look gets settled where it can be
       seen, and only then does it become a template.
 
+- [ ] **Write the design system for templates - not for lessons.**
+      Offered twice this evening and never added, so here it is. For *writing a lesson* no design
+      system is wanted: the schema is derived from the renderer and a second prose description of
+      the same rules would drift. For *drawing a new template* there is nothing written down at
+      all. The palette, type scale, stroke weights, box language, the 378-wide stage and the motion
+      grammar - how a box appears, how a packet travels, how a caption times - live implicitly in
+      `app.css` and the four template files, so anyone building a fifth has to reverse-engineer the
+      look by reading `connection-flow.js`. Tonight proved the cost: `sequence-ladder` and
+      `hub-and-spokes` only match the other two because they were copied from them by hand.
+      This is also the thing a browser-side Claude needs in order to design a template that belongs,
+      so it pairs with the connector item above.
+
 - [ ] **Known fault in `hub-and-spokes`: the last round of fixes dropped arrows that were there
       before.** Recorded, not fixed - Graham stopped the work deliberately rather than have it
       patched blind again. The arrowheads on completed wires are not all drawn after the badge
