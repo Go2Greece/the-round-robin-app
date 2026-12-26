@@ -42,12 +42,41 @@ public sealed class MongoContentStore : IContentStore
         return docs.Select(Plain).ToList();
     }
 
+    // -----------------------------------------------------------------------------------
+    //  What a subscriber is allowed to see of a lesson.
+    //
+    //  These are allow-lists, naming every field that goes out, and that is the whole point.
+    //  An exclude-list would be a deny-list: every field added to rr_insights later would be
+    //  public by default and would have to be remembered and excluded by hand. The editorial
+    //  workflow added privateInstructions, revisionInstructions and generationError, which are
+    //  internal, so the default has to be "not sent" rather than "sent unless someone noticed".
+    //
+    //  A new field reaches the app only by being added here, deliberately.
+    // -----------------------------------------------------------------------------------
+
+    private static readonly string[] PublicInsightFields =
+    [
+        "_id", "slug", "vendor", "vendorLabel", "product", "title",
+        "publishDate", "durationSeconds", "durationLabel", "template", "minAppVersion"
+    ];
+
+    /// <summary>A lesson in a list: no animation and no teaching text, so the list stays small.</summary>
+    private static ProjectionDefinition<BsonDocument> InsightHeading =>
+        Builders<BsonDocument>.Projection.Combine(
+            PublicInsightFields.Select(f => Builders<BsonDocument>.Projection.Include(f)));
+
+    /// <summary>A whole lesson: the public heading fields plus what is needed to play it.</summary>
+    private static ProjectionDefinition<BsonDocument> InsightFull =>
+        Builders<BsonDocument>.Projection.Combine(
+            PublicInsightFields.Concat(["content", "body", "further"])
+                .Select(f => Builders<BsonDocument>.Projection.Include(f)));
+
     public async Task<List<Dictionary<string, object?>>> GetInsightListAsync(string? vendor, int limit, CancellationToken ct)
     {
         var filter = Published;
         if (!string.IsNullOrEmpty(vendor)) filter &= F.Eq("vendor", vendor);
         var docs = await Coll("insights").Find(filter)
-            .Project(Builders<BsonDocument>.Projection.Exclude("content").Exclude("body"))
+            .Project(InsightHeading)
             .Sort(Builders<BsonDocument>.Sort.Descending("publishDate"))
             .Limit(limit).ToListAsync(ct);
         return docs.Select(Plain).ToList();
@@ -57,13 +86,15 @@ public sealed class MongoContentStore : IContentStore
     {
         var filter = Published & F.Eq("vendor", vendor) & F.Lte("publishDate", nowUtc);
         var doc = await Coll("insights").Find(filter)
+            .Project(InsightFull)
             .Sort(Builders<BsonDocument>.Sort.Descending("publishDate")).FirstOrDefaultAsync(ct);
         return doc is null ? null : Plain(doc);
     }
 
     public async Task<Dictionary<string, object?>?> GetInsightAsync(string slug, CancellationToken ct)
     {
-        var doc = await Coll("insights").Find(Published & F.Eq("slug", slug)).FirstOrDefaultAsync(ct);
+        var doc = await Coll("insights").Find(Published & F.Eq("slug", slug))
+            .Project(InsightFull).FirstOrDefaultAsync(ct);
         return doc is null ? null : Plain(doc);
     }
 

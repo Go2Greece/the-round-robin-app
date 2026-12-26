@@ -33,6 +33,7 @@ public sealed class ApiKeyAuthenticationHandler(
         // Read-write is checked first so it wins if both keys were set to the same value.
         var access = Matches(presented, configured.ReadWrite) ? ApiKeyDefaults.ReadWriteAccess
                    : Matches(presented, configured.ReadOnly) ? ApiKeyDefaults.ReadAccess
+                   : Matches(presented, configured.ContentGeneration) ? ApiKeyDefaults.ContentAccess
                    : null;
 
         if (access is null)
@@ -43,7 +44,12 @@ public sealed class ApiKeyAuthenticationHandler(
 
         var identity = new ClaimsIdentity(
             [
-                new Claim(ClaimTypes.Name, access == ApiKeyDefaults.ReadWriteAccess ? "api-readwrite" : "api-readonly"),
+                new Claim(ClaimTypes.Name, access switch
+                {
+                    ApiKeyDefaults.ReadWriteAccess => "api-readwrite",
+                    ApiKeyDefaults.ContentAccess => "api-content",
+                    _ => "api-readonly"
+                }),
                 new Claim(ApiKeyDefaults.AccessClaim, access)
             ],
             ApiKeyDefaults.Scheme);

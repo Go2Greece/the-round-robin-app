@@ -5,6 +5,7 @@ using TheRoundRobin.Api;
 using TheRoundRobin.Api.Admin;
 using TheRoundRobin.Api.Alerts;
 using TheRoundRobin.Api.Auth;
+using TheRoundRobin.Api.Templates;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,12 @@ builder.Services.AddSingleton<IVendorAdminStore, MongoVendorAdminStore>();
 builder.Services.AddSingleton<ILegalDocumentStore, MongoLegalDocumentStore>();
 builder.Services.AddSingleton<IAlertAdminStore, MongoAlertAdminStore>();
 builder.Services.AddSingleton<IInsightAdminStore, MongoInsightAdminStore>();
+builder.Services.AddSingleton<IInsightRevisionStore, MongoInsightRevisionStore>();
+
+// Every animation template the API knows. Adding one means adding an ITemplateSchema here.
+builder.Services.AddSingleton<ITemplateSchema, ConnectionFlowSchema>();
+builder.Services.AddSingleton<ITemplateSchema, WorkedTableSchema>();
+builder.Services.AddSingleton<TemplateRegistry>();
 builder.Services.AddSingleton<IUserAlertStore, MongoUserAlertStore>();
 
 // Keep property names exactly as they are stored in the database.
@@ -44,6 +51,14 @@ builder.Services.AddAuthorization(o =>
         .AddAuthenticationSchemes(ApiKeyDefaults.Scheme)
         .RequireAuthenticatedUser()
         .RequireClaim(ApiKeyDefaults.AccessClaim, ApiKeyDefaults.ReadWriteAccess));
+
+    // Only the content-generation key. Note that the administration keys are NOT listed: a
+    // content key opens /api/content and nothing else, and an administration key has no business
+    // claiming lessons as though it were a generator.
+    o.AddPolicy(ApiKeyDefaults.ContentPolicy, p => p
+        .AddAuthenticationSchemes(ApiKeyDefaults.Scheme)
+        .RequireAuthenticatedUser()
+        .RequireClaim(ApiKeyDefaults.AccessClaim, ApiKeyDefaults.ContentAccess));
 });
 
 // The phone app is a bundled page with no web origin of its own, so the API accepts reads from anywhere.
@@ -68,6 +83,14 @@ using (var scope = app.Services.CreateScope())
         .EnsureIndexesAsync(CancellationToken.None);
     await scope.ServiceProvider.GetRequiredService<IUserAlertStore>()
         .EnsureIndexesAsync(CancellationToken.None);
+    await scope.ServiceProvider.GetRequiredService<IInsightAdminStore>()
+        .EnsureIndexesAsync(CancellationToken.None);
+    await scope.ServiceProvider.GetRequiredService<IInsightRevisionStore>()
+        .EnsureIndexesAsync(CancellationToken.None);
+
+    // Any generation job whose claim lapsed while the API was down goes back in the queue.
+    await scope.ServiceProvider.GetRequiredService<IInsightAdminStore>()
+        .RecoverAbandonedAsync(CancellationToken.None);
 }
 
 app.Run();

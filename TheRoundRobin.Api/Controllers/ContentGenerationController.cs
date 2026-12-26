@@ -1,0 +1,187 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
+using TheRoundRobin.Api.Admin;
+using TheRoundRobin.Api.Auth;
+using TheRoundRobin.Api.Templates;
+
+namespace TheRoundRobin.Api.Controllers;
+
+/// <summary>
+/// The whole surface available to a content generator, and nothing more.
+///
+/// <para>
+/// Behind <see cref="ApiKeyDefaults.ContentPolicy"/>, which only the ContentGeneration key
+/// satisfies. That key is not a reduced administration key: it fails both administration
+/// policies, so none of /api/admin is reachable with it.
+/// </para>
+/// <para>
+/// What is deliberately absent: approving, scheduling, publishing, withdrawing, deleting,
+/// creating a lesson from nothing, and anything at all to do with users, subscriptions, payments
+/// or administrator credentials. A generator can take work from the queue, hand back what it
+/// produced, and say that it failed. Everything else is an administrator's job, and the state
+/// machine in <see cref="LessonWorkflow"/> enforces that independently of this routing.
+/// </para>
+/// </summary>
+[ApiController]
+[Route("api/content")]
+[Authorize(AuthenticationSchemes = ApiKeyDefaults.Scheme, Policy = ApiKeyDefaults.ContentPolicy)]
+[Produces("application/json")]
+public class ContentGenerationController(
+    IInsightAdminStore store,
+    IVendorAdminStore vendors,
+    TemplateRegistry templates) : ControllerBase
+{
+    /// <summary>The vendors a lesson can be written for.</summary>
+    // GET /api/content/vendors
+    [HttpGet("vendors")]
+    public async Task<ActionResult<object>> Vendors(CancellationToken ct) =>
+        Ok((await vendors.ListAsync(ct))
+            .Where(v => v.Active)
+            .OrderBy(v => v.SortOrder).ThenBy(v => v.Name)
+            .Select(v => new { slug = v.Slug, name = v.Name, label = v.Label })
+            .ToList());
+
+    /// <summary>Lessons waiting to be generated.</summary>
+    // GET /api/content/pending
+    [HttpGet("pending")]
+    public async Task<ActionResult<List<GenerationBrief>>> Pending([FromQuery] int limit = 20, CancellationToken ct = default) =>
+        Ok(await store.QueueAsync(LessonStatus.Pending, limit, ct));
+
+    /// <summary>Lessons a reviewer has sent back for correction.</summary>
+    // GET /api/content/revisions
+    [HttpGet("revisions")]
+    public async Task<ActionResult<List<GenerationBrief>>> Revisions([FromQuery] int limit = 20, CancellationToken ct = default) =>
+        Ok(await store.QueueAsync(LessonStatus.ChangesRequested, limit, ct));
+
+    /// <summary>One lesson's full brief, including the private instructions.</summary>
+    // GET /api/content/insights/{id}
+    [HttpGet("insights/{id}")]
+    public async Task<ActionResult<GenerationBrief>> Get(string id, CancellationToken ct) =>
+        await store.BriefAsync(id, ct) is { } brief
+            ? Ok(brief)
+            : Problem("There is no lesson with that id.", statusCode: StatusCodes.Status404NotFound);
+
+    /// <summary>The animation templates that can be generated for.</summary>
+    // GET /api/content/templates
+    [HttpGet("templates")]
+    public ActionResult<object> Templates() =>
+        Ok(templates.All.OrderBy(t => t.Name).Select(t => new { name = t.Name, summary = t.Summary }).ToList());
+
+    /// <summary>What a template expects, as JSON Schema with notes.</summary>
+    // GET /api/content/templates/{name}/schema
+    [HttpGet("templates/{name}/schema")]
+    public IActionResult Schema(string name) =>
+        templates.Find(name) is { } schema
+            ? Content(schema.Schema.ToJson(), "application/json")
+            : Problem($"\"{name}\" is not a template this API knows.", statusCode: StatusCodes.Status404NotFound);
+
+    /// <summary>
+    /// A finished lesson that already renders, as a worked example of the template. Reads a
+    /// published lesson, so it is real content rather than a hand-written sample that can drift.
+    /// </summary>
+    // GET /api/content/templates/{name}/example
+    [HttpGet("templates/{name}/example")]
+    public async Task<ActionResult<object>> Example(string name, CancellationToken ct)
+    {
+        if (!templates.Knows(name))
+            return Problem($"\"{name}\" is not a template this API knows.", statusCode: StatusCodes.Status404NotFound);
+
+        // Prefer something published: that has been through review and is known good.
+        var page = await store.ListAsync(new InsightQuery
+        {
+            Status = LessonStatuses.Store(LessonStatus.Published),
+            PageSize = 100
+        }, ct);
+
+        foreach (var row in page.Items.Where(i => string.Equals(i.Template, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            var brief = await store.BriefAsync(row.Id, ct);
+            if (brief?.Content is null) continue;
+
+            // The brief carries private instructions; an example must not.
+            return Ok(new
+            {
+                slug = brief.Slug,
+                title = brief.Title,
+                vendor = brief.Vendor,
+                product = brief.Product,
+                template = brief.Template,
+                durationSeconds = brief.DurationSeconds,
+                content = brief.Content,
+                body = brief.Body,
+                further = brief.Further
+            });
+        }
+
+        return Problem($"No published lesson uses the {name} template yet, so there is no example to show.",
+            statusCode: StatusCodes.Status404NotFound);
+    }
+
+    /// <summary>Checks content against a template without submitting it.</summary>
+    // POST /api/content/validate
+    [HttpPost("validate")]
+    public ActionResult<object> Validate([FromBody] ValidationRequest request)
+    {
+        var problems = templates.Validate(request.Template, MongoInsightAdminStore.ToBson(request.Content));
+        return Ok(new
+        {
+            valid = problems.Count == 0,
+            problems = problems.Select(p => new { path = p.Path, message = p.Message })
+        });
+    }
+
+    /// <summary>
+    /// Takes a Pending lesson. Atomic, so two generators racing for the same lesson cannot both
+    /// get it: the loser is told the claim was lost.
+    /// </summary>
+    // POST /api/content/insights/{id}/claim
+    [HttpPost("insights/{id}/claim")]
+    public async Task<ActionResult<InsightDetail>> Claim(string id, [FromBody] ClaimRequest request, CancellationToken ct)
+    {
+        var result = await store.ClaimAsync(id, request, ct);
+        return result.Status is InsightWriteStatus.Ok ? Ok(result.Value) : Failed(result);
+    }
+
+    /// <summary>
+    /// Hands back generated work. The content is validated against its template first, the
+    /// previous version is kept as a revision, and the lesson moves to Awaiting Review — never
+    /// any further.
+    /// </summary>
+    // POST /api/content/insights/{id}/submit
+    [HttpPost("insights/{id}/submit")]
+    public async Task<ActionResult<InsightDetail>> Submit(string id, [FromBody] GenerationSubmission submission, CancellationToken ct)
+    {
+        var result = await store.SubmitAsync(id, submission, ct);
+        return result.Status is InsightWriteStatus.Ok ? Ok(result.Value) : Failed(result);
+    }
+
+    /// <summary>Records that generation failed and why.</summary>
+    // POST /api/content/insights/{id}/fail
+    [HttpPost("insights/{id}/fail")]
+    public async Task<ActionResult<InsightDetail>> Fail(string id, [FromBody] FailureReport report, CancellationToken ct)
+    {
+        var result = await store.ReportFailureAsync(id, report, ct);
+        return result.Status is InsightWriteStatus.Ok ? Ok(result.Value) : Failed(result);
+    }
+
+    private ActionResult<InsightDetail> Failed(InsightWriteResult result)
+    {
+        if (result.Status is InsightWriteStatus.ContentInvalid)
+        {
+            foreach (var problem in result.Problems) ModelState.AddModelError("Content", problem);
+            return ValidationProblem(ModelState);
+        }
+
+        var code = result.Status switch
+        {
+            InsightWriteStatus.NotFound => StatusCodes.Status404NotFound,
+            InsightWriteStatus.ClaimLost => StatusCodes.Status409Conflict,
+            InsightWriteStatus.TransitionNotAllowed => StatusCodes.Status409Conflict,
+            InsightWriteStatus.VersionConflict => StatusCodes.Status409Conflict,
+            InsightWriteStatus.UnknownTemplate => StatusCodes.Status422UnprocessableEntity,
+            _ => StatusCodes.Status400BadRequest
+        };
+        return Problem(result.Message, statusCode: code);
+    }
+}
