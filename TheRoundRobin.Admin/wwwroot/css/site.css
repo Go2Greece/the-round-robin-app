@@ -350,3 +350,40 @@ dialog.ask.wide{max-width:560px;width:92vw}
   -webkit-box-orient:vertical;overflow:hidden;max-width:300px}
 .rows .audience{min-width:150px}
 .rows .actions{white-space:nowrap}
+
+/* ---- Dashboard: schedule filter and its counters ----------------------- */
+.filters.tight{margin:0 18px 14px;padding:11px 13px;gap:8px}
+.filters.tight select,.filters.tight input[type=date]{padding:8px 10px;font-size:13.5px;
+  border:1px solid var(--hair);border-radius:8px;font-family:inherit;color:var(--ink);background:var(--card)}
+.filters.tight input[type=date]:focus,.filters.tight select:focus{outline:2px solid var(--blue);
+  outline-offset:1px;border-color:transparent}
+
+/* Deliberately smaller than the four global tiles: these describe the filtered set, not the site. */
+.counters{display:flex;flex-wrap:wrap;gap:7px;margin:0 18px 16px}
+.counter{display:flex;flex-direction:column;gap:1px;min-width:74px;padding:7px 11px;
+  border-radius:9px;border:1px solid var(--hair);background:var(--band)}
+.counter .cv{font-size:17px;font-weight:700;line-height:1.1;color:var(--ink);
+  font-family:"Fira Mono",ui-monospace,monospace}
+.counter .ck{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+
+.c-total{background:#eef0fb;border-color:#ccd3f3}
+.c-total .cv{color:#2f3a7a}
+.c-vendors{background:var(--band)}
+.c-draft{background:#f4f4f7;border-color:#e2e2ea}
+.c-pending{background:#fdf8e3;border-color:#efe0a8}
+.c-pending .cv{color:#8a6b10}
+.c-awaiting{background:#fdf0e6;border-color:#f2d0b4}
+.c-awaiting .cv{color:#a8541d}
+.c-approved{background:#eaf0fd;border-color:#bfcdf4}
+.c-approved .cv{color:#2c47b8}
+.c-scheduled{background:#eef0fb;border-color:#ccd3f3}
+.c-scheduled .cv{color:#3b4aa8}
+.c-published{background:#e7f5ec;border-color:#b9e0c8}
+.c-published .cv{color:#1d7a43}
+
+.none{margin:0;padding:22px 18px;font-size:14px;color:var(--muted);text-align:center}
+.none.bad{color:#a81d1d}
+
+.pill-pending{background:#fdf8e3;color:#8a6b10;border:1px solid #efe0a8}
+.pill-awaitingreview{background:#fdf0e6;color:#a8541d;border:1px solid #f2d0b4}
+.pill-approved{background:#eaf0fd;color:#2c47b8;border:1px solid #bfcdf4}

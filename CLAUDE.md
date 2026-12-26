@@ -21,6 +21,7 @@ without asking. Treat unresolved decisions as unresolved.
 | `TheRoundRobin.Api.Tests` | xUnit tests that start the real API in memory and call every address against real Atlas. |
 | `TheRoundRobin.Web` | The promotional website. ASP.NET Core MVC (C#), one page. Port 5090 locally. |
 | `TheRoundRobin.Admin` | The internal administration panel. ASP.NET Core MVC (C#). Port 5100 locally. |
+| `TheRoundRobin.Mcp` | An MCP server, so a model can author content directly. Empty: no tools yet. |
 | `database/` | `seed.js` (sample data, run from mongosh) and `CONTENT.md` (how to write an insight). |
 
 ## Decisions made
@@ -72,6 +73,11 @@ without asking. Treat unresolved decisions as unresolved.
 - **Per-user alert state.** `rr_user_alerts`, one document per user and alert, written only when
   the user acts. Each state is its own nullable timestamp, so one action never resets another.
   Unique index on `userId` + `alertId`.
+- **Lesson statuses are not settled.** `CONTENT.md` defines only that `published` shows in the app
+  and anything else is hidden, and every document in `rr_insights` is `published`. The dashboard
+  counters cover draft, pending, awaitingReview, approved, scheduled and published because Graham
+  named those six; nothing in the app or the API treats the middle four differently from draft, and
+  no content uses them, so they read zero. *Needs Graham's nod before any of them means anything.*
 - **Settings added on request.** Narration (drives a speaker button on the player; no audio exists yet) and
   Sticky diagram (pins the diagram and controls while the text scrolls; default off).
 - **Pricing in use (provisional).** EUR 9 a month including 3 vendors, EUR 2 per extra vendor, 3-day free trial,
@@ -87,7 +93,9 @@ without asking. Treat unresolved decisions as unresolved.
 - The Admin has three working modules, all over the API and never straight to Mongo: Vendors (full
   CRUD), Legal Documents (read and update only) and Alerts & News (full CRUD, with vendor
   targeting, scheduling, expiry and withdrawal). Lessons, Content Schedule, Subscribers and
-  Settings are still stubs, and the dashboard figures are still mock.
+  Settings are still stubs. The dashboard's Upcoming scheduled content panel is real, filtered
+  data from `/api/admin/insights` with a counter strip; the four top tiles and Recently added
+  lessons are still mock.
 - `android:usesCleartextTraffic="true"` is on so the emulator can call the local API over HTTP.
   Turn it off once the API is on HTTPS.
 

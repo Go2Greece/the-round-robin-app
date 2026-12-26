@@ -14,6 +14,7 @@ builder.Services.AddSingleton<IContentStore, MongoContentStore>();
 builder.Services.AddSingleton<IVendorAdminStore, MongoVendorAdminStore>();
 builder.Services.AddSingleton<ILegalDocumentStore, MongoLegalDocumentStore>();
 builder.Services.AddSingleton<IAlertAdminStore, MongoAlertAdminStore>();
+builder.Services.AddSingleton<IInsightAdminStore, MongoInsightAdminStore>();
 builder.Services.AddSingleton<IUserAlertStore, MongoUserAlertStore>();
 
 // Keep property names exactly as they are stored in the database.

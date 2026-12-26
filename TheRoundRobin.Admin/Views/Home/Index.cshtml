@@ -10,6 +10,22 @@
         ("Scheduled lessons",  Model.ScheduledLessons,  "Queued for future dates"),
         ("Active subscribers", Model.ActiveSubscribers, "Paying or in free trial"),
     ];
+
+    var f = Model.Filter;
+    var s = Model.Schedule.Summary;
+
+    // Each counter, in the order asked for, with the class that colours it like its status badge.
+    (string Label, long Value, string Tone)[] counters =
+    [
+        ("Matching lessons", s.TotalMatching,          "total"),
+        ("Vendors",          s.DistinctVendors,        "vendors"),
+        ("Draft",            s.Of("draft"),            "draft"),
+        ("Pending",          s.Of("pending"),          "pending"),
+        ("Awaiting review",  s.Of("awaitingReview"),   "awaiting"),
+        ("Approved",         s.Of("approved"),         "approved"),
+        ("Scheduled",        s.Of("scheduled"),        "scheduled"),
+        ("Published",        s.Of("published"),        "published"),
+    ];
 }
 
 <div class="head">
@@ -17,7 +33,7 @@
         <h1>Dashboard</h1>
         <p class="sub">An overview of content and subscribers.</p>
     </div>
-    <div class="mock">Mock data</div>
+    <div class="mock">Counters and recent lessons are mock</div>
 </div>
 
 <div class="tiles">
@@ -36,24 +52,90 @@
     <section class="panel">
         <header class="ph">
             <h2>Upcoming scheduled content</h2>
-            <span class="count">@Model.UpcomingContent.Count queued</span>
+            <span class="count">@(f.Any ? "Filtered" : "From today")</span>
         </header>
-        <table>
-            <thead>
-                <tr><th scope="col">Date</th><th scope="col">Vendor</th><th scope="col">Title</th><th scope="col">Status</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var row in Model.UpcomingContent)
+
+        <form method="get" asp-action="Index" class="filters tight">
+            <select name="vendor" aria-label="Vendor">
+                <option value="">All vendors</option>
+                @foreach (var v in Model.Vendors)
                 {
-                    <tr>
-                        <td class="mono nowrap">@row.PublishOn.ToString("ddd d MMM")</td>
-                        <td class="nowrap">@row.Vendor</td>
-                        <td class="title">@row.Title</td>
-                        <td><span class="pill @row.Status.ToLowerInvariant()">@row.Status</span></td>
-                    </tr>
+                    <option value="@v.Slug" selected="@(f.Vendor == v.Slug)">@v.Name</option>
                 }
-            </tbody>
-        </table>
+            </select>
+
+            <input type="date" name="date" aria-label="Publication date"
+                   value="@(f.Date?.ToString("yyyy-MM-dd"))">
+
+            <select name="status" aria-label="Status">
+                <option value="">All statuses</option>
+                @foreach (var option in Model.Statuses)
+                {
+                    <option value="@option.Value" selected="@(f.Status == option.Value)">@option.Label</option>
+                }
+            </select>
+
+            <button type="submit" class="btn btn-small">Filter</button>
+            @if (f.Any)
+            {
+                <a class="btn btn-small btn-quiet" asp-action="Index">Clear filters</a>
+            }
+        </form>
+
+        <div class="counters" aria-label="Counts for the filtered lessons">
+            @foreach (var c in counters)
+            {
+                <div class="counter c-@c.Tone">
+                    <span class="cv">@c.Value.ToString("N0")</span>
+                    <span class="ck">@c.Label</span>
+                </div>
+            }
+        </div>
+
+        @if (Model.ScheduleError is { } problem)
+        {
+            <p class="none bad">@problem</p>
+        }
+        else if (Model.Schedule.Items.Count == 0)
+        {
+            <p class="none">
+                @(f.Any
+                    ? "No lessons match those filters. Try a different vendor, date or status, or clear the filters."
+                    : "Nothing is scheduled from today onwards.")
+            </p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Vendor</th>
+                        <th scope="col">Title</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Schedule.Items)
+                    {
+                        <tr>
+                            <td class="mono nowrap">@(row.PublishDate is { } d ? d.ToString("ddd d MMM") : "—")</td>
+                            <td class="nowrap">@row.VendorName</td>
+                            <td class="title">@row.Title</td>
+                            <td>
+                                <span class="pill pill-@row.Status.ToLowerInvariant()">
+                                    @(Model.Statuses.FirstOrDefault(x => x.Value == row.Status)?.Label ?? row.Status)
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (Model.Schedule.Total > Model.Schedule.Items.Count)
+            {
+                <p class="none">Showing @Model.Schedule.Items.Count of @Model.Schedule.Total matching lessons.</p>
+            }
+        }
     </section>
 
     <section class="panel">
