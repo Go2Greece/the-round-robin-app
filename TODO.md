@@ -43,6 +43,52 @@ These are decisions. None of them can be made by guessing, and each one blocks s
 
 ---
 
+## Job title at registration, to pitch content at the right level
+
+Asked once at registration and stored on the user. Four to begin with, in Graham's words:
+
+| Value | Who |
+|---|---|
+| `engineer` | What every lesson is written for today |
+| `ciso` | Chief Information Security Officer |
+| `recruitment-consultant` | |
+| `project-manager` | |
+
+The point is the pitch, not the subject: the same topic aimed at the right technical or knowledge
+level. A CISO wants what a vulnerability costs and who has to act; an engineer wants the mechanism;
+a recruitment consultant wants the vocabulary well enough to talk to candidates.
+
+**Blocked on subscriber accounts.** There is no registration yet, no Google Sign-In and no
+`rr_users` document being written, so there is nowhere to put the answer. Preferences live inside
+the user document, so the field belongs there alongside the vendor selection.
+
+**One decision has to come first, because everything else follows from it.** How does a job title
+change what somebody reads?
+
+1. **One lesson, several versions of its words.** `body` and the captions become per-role, the
+   animation stays shared. One subject, four pitches, authored together. Costs a schema change to
+   `rr_insights`, a bigger editor, and four times the writing per lesson.
+2. **Separate lessons, each tagged with the roles it suits.** No schema change beyond a `roles`
+   array and a filter on the daily pick. Simplest to build, but a lesson written for an engineer is
+   simply withheld from a CISO rather than rewritten for them, so some days a role gets nothing.
+3. **One lesson, one pitch, the role only choosing which lessons you are shown.** Cheapest of all,
+   and closest to what exists: the daily pick already filters by vendor, and role becomes a second
+   axis on the same mechanism.
+
+I have not chosen. (2) and (3) are a day's work; (1) is a rewrite of how a lesson is stored,
+authored, validated and previewed, and would change the MCP brief as well, since a generator would
+have to be told which role it is writing for.
+
+Also undecided:
+
+- [ ] Can somebody change their job title later, or is it fixed at registration?
+- [ ] Are these four the final list, or the first four? Adding a fifth is cheap under (2) and (3)
+      and expensive under (1).
+- [ ] Does the role affect the animation, or only the words around it?
+- [ ] What happens to the 6 lessons that already exist, all written for an engineer?
+
+---
+
 ## Content, needing technical review
 
 - [ ] **Every insight is a first draft.** OneConnect, virtual server precedence, SNAT Auto Map and
