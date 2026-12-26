@@ -8,12 +8,15 @@ public sealed class InsightApiClient(AdminApiClient api)
     private const string Path = "api/admin/insights";
 
     /// <summary>
-    /// The filtered schedule and its counts in one call: the API works both out in a single
-    /// aggregation, so the counters cost nothing extra.
+    /// The lessons and their counts in one call: the API works both out in a single aggregation,
+    /// so the counters cost nothing extra.
+    ///
+    /// A part is added only when the administrator supplied a value, so an empty filter asks for
+    /// every lesson, historical dates included.
     /// </summary>
     public Task<ApiResult<InsightPage>> ScheduleAsync(ScheduleFilter filter, int pageSize, CancellationToken ct)
     {
-        var parts = new List<string> { "fromToday=true", $"pageSize={pageSize}" };
+        var parts = new List<string> { $"pageSize={pageSize}" };
 
         if (!string.IsNullOrWhiteSpace(filter.Vendor))
             parts.Add($"vendor={Uri.EscapeDataString(filter.Vendor)}");

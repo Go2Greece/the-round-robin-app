@@ -78,10 +78,8 @@ public sealed class MongoInsightAdminStore(MongoConnection mongo) : IInsightAdmi
                 new BsonDocument { ["$gte"] = from, ["$lt"] = from.AddDays(1) }));
         }
 
-        if (query.FromToday)
-            and.Add(new BsonDocument("publishDate",
-                new BsonDocument("$gte", DateTime.UtcNow.Date)));
-
+        // Nothing is added unless the caller supplied a value, so an empty query matches every
+        // lesson: no vendor restriction, no date restriction, no status restriction.
         return and.Count == 0 ? [] : new BsonDocument("$and", and);
     }
 

@@ -17,7 +17,7 @@
     // Each counter, in the order asked for, with the class that colours it like its status badge.
     (string Label, long Value, string Tone)[] counters =
     [
-        ("Matching lessons", s.TotalMatching,          "total"),
+        ("Lessons",          s.TotalMatching,          "total"),
         ("Vendors",          s.DistinctVendors,        "vendors"),
         ("Draft",            s.Of("draft"),            "draft"),
         ("Pending",          s.Of("pending"),          "pending"),
@@ -51,8 +51,10 @@
 
     <section class="panel">
         <header class="ph">
-            <h2>Upcoming scheduled content</h2>
-            <span class="count">@(f.Any ? "Filtered" : "From today")</span>
+            <h2>Lessons</h2>
+            <span class="count">
+                @Model.Schedule.Total.ToString("N0") @(Model.Schedule.Total == 1 ? "lesson" : "lessons")@(f.Any ? " matching" : "")
+            </span>
         </header>
 
         <form method="get" asp-action="Index" class="filters tight">
@@ -76,10 +78,7 @@
             </select>
 
             <button type="submit" class="btn btn-small">Filter</button>
-            @if (f.Any)
-            {
-                <a class="btn btn-small btn-quiet" asp-action="Index">Clear filters</a>
-            }
+            <a class="btn btn-small btn-quiet" asp-action="Index">Clear filters</a>
         </form>
 
         <div class="counters" aria-label="Counts for the filtered lessons">
@@ -101,7 +100,7 @@
             <p class="none">
                 @(f.Any
                     ? "No lessons match those filters. Try a different vendor, date or status, or clear the filters."
-                    : "Nothing is scheduled from today onwards.")
+                    : "There are no lessons yet.")
             </p>
         }
         else

@@ -12,16 +12,17 @@ namespace TheRoundRobin.Api.Controllers;
 [Produces("application/json")]
 public class AdminInsightsController(IInsightAdminStore store) : ControllerBase
 {
-    // GET /api/admin/insights?vendor=&date=&status=&fromToday=&page=&pageSize=
+    // GET /api/admin/insights?vendor=&date=&status=&page=&pageSize=
+    // Every filter is optional. With none, every lesson is returned.
     [HttpGet]
     public async Task<ActionResult<InsightPage>> List(
         [FromQuery] string? vendor, [FromQuery] DateOnly? date, [FromQuery] string? status,
-        [FromQuery] bool fromToday = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 25,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 25,
         CancellationToken ct = default) =>
         Ok(await store.ListAsync(new InsightQuery
         {
             Vendor = vendor, Date = date, Status = status,
-            FromToday = fromToday, Page = page, PageSize = pageSize
+            Page = page, PageSize = pageSize
         }, ct));
 
     /// <summary>

@@ -93,9 +93,10 @@ without asking. Treat unresolved decisions as unresolved.
 - The Admin has three working modules, all over the API and never straight to Mongo: Vendors (full
   CRUD), Legal Documents (read and update only) and Alerts & News (full CRUD, with vendor
   targeting, scheduling, expiry and withdrawal). Lessons, Content Schedule, Subscribers and
-  Settings are still stubs. The dashboard's Upcoming scheduled content panel is real, filtered
-  data from `/api/admin/insights` with a counter strip; the four top tiles and Recently added
-  lessons are still mock.
+  Settings are still stubs. The dashboard's Lessons panel is real, filtered data from
+  `/api/admin/insights` with a counter strip, and shows every lesson by default: a filter applies
+  only where a value was supplied, so there is no implicit date restriction. The four top tiles
+  and Recently added lessons are still mock.
 - `android:usesCleartextTraffic="true"` is on so the emulator can call the local API over HTTP.
   Turn it off once the API is on HTTPS.
 
