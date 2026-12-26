@@ -274,8 +274,13 @@ h1,h2,h3,p{margin:0}
 .hs-head{position:absolute;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;
   border-left:7px solid transparent;border-right:7px solid transparent}
 .hs-dot{position:absolute;width:7px;height:7px;border-radius:50%}
-.hs-step{position:absolute;width:14px;height:14px;border-radius:50%;border:1px solid;background:#fff;
-  font-size:9px;line-height:12px;font-weight:700;text-align:center}
+.hs-step{position:absolute;width:15px;height:15px;border-radius:50%;border:1.5px solid;background:#fff;
+  font-size:9.5px;line-height:12px;font-weight:700;text-align:center;z-index:3}
+/* The badges sit above every wire. Without this a later message's wire is painted over an
+   earlier message's number, which is the other half of why they could not be read. */
+.hs-wire,.hs-head{z-index:1}
+.hs-dot{z-index:2}
+.hs-box{z-index:4}
 .hs-lab{position:absolute;left:8px;right:8px;top:286px;text-align:center;font-size:11px;line-height:14px;
   font-weight:600}
 .hs-lab i{font-style:normal}

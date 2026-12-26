@@ -19,10 +19,13 @@
 
   /* The geometry is fixed rather than computed from the content, because the whole point of the
      layout is that the servers sit in a steady column while the exchanges move. */
-  var SPOKE_X = 244, SPOKE_W = 126, SPOKE_H = 50;
+  var SPOKE_X = 258, SPOKE_W = 110, SPOKE_H = 50;
   var TOP = 12, SPAN = 258;          /* the band the spokes are spread down */
-  var HUB_X = 92, HUB_W = 86;
-  var FAR_X = 6, FAR_W = 78;
+  /* The gap between the far party and the hub has to hold a step badge, so it is a real gap and
+     not a hairline: at 8px the number sat half under both boxes. The spokes are narrower than
+     they first were, which buys the fan of wires its room without the stage growing. */
+  var HUB_X = 108, HUB_W = 84;
+  var FAR_X = 4, FAR_W = 72;
 
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function ease(f) { return f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; }
@@ -44,7 +47,10 @@
       /* The hub is the left party that does the asking. A second party, further left, is whoever
          set it off: the client that asked once and then waits. */
       var hub = c.hub, far = c.far || null;
-      var hubH = 58, farH = 46;
+      /* Tall enough for two wrapped lines of name over two of note WITH their descenders: at
+         58px the box clipped the tail of the g in "walking", which reads as a rendering fault
+         rather than a tight box. */
+      var hubH = 74, farH = 52;
       var hubTop = midY - hubH / 2, farTop = midY - farH / 2;
 
       var node = {};
@@ -95,10 +101,25 @@
         var x1 = leftNode.x + leftNode.w, y1 = leftNode.y + leftNode.h / 2;
         var x2 = rightNode.x, y2 = rightNode.y + rightNode.h / 2;
         var dx = x2 - x1, dy = y2 - y1;
+        var rad = Math.atan2(dy, dx);
+        /* The step badge is pushed off its own wire at a right angle, because sitting on the
+           line the number is unreadable: the wire runs straight through the digit. The push is
+           away from the middle of the diagram, so the three wires leaving the hub throw their
+           badges into the empty wedges rather than all into the same one. */
+        var nx = Math.sin(rad), ny = -Math.cos(rad);
+        var here = (y1 + y2) / 2;
+        var want = here < midY + 1 ? -1 : 1;
+        if ((ny < 0 ? -1 : 1) !== want) { nx = -nx; ny = -ny; }
+        /* A question and its answer share one wire, so their badges share one line and collide
+           on a short hop: 1 and 8 sat on top of each other between the client and the resolver.
+           The question's badge goes one side, the answer's the other, which separates every
+           pair at once and reads as out-and-back rather than as two numbers in a heap. */
+        if (node[m.from].x >= node[m.to].x) { nx = -nx; ny = -ny; }
         return {
           x1: x1, y1: y1, x2: x2, y2: y2,
           len: Math.sqrt(dx * dx + dy * dy),
-          angle: Math.atan2(dy, dx) * 180 / Math.PI,
+          angle: rad * 180 / Math.PI,
+          nx: nx, ny: ny,
           outward: node[m.from].x < node[m.to].x
         };
       });
@@ -179,8 +200,9 @@
              is clear of both boxes however steep the line. */
           if (m.step) {
             step.style.opacity = done ? 0.5 : 1;
-            step.style.left = (g.x1 + (g.x2 - g.x1) * (g.outward ? 0.34 : 0.66) - 7) + 'px';
-            step.style.top = (g.y1 + (g.y2 - g.y1) * (g.outward ? 0.34 : 0.66) - 7) + 'px';
+            var at = g.outward ? 0.34 : 0.66, off = 11;
+            step.style.left = (g.x1 + (g.x2 - g.x1) * at + g.nx * off - 7) + 'px';
+            step.style.top = (g.y1 + (g.y2 - g.y1) * at + g.ny * off - 7) + 'px';
             step.style.borderColor = col;
             step.style.color = col;
             step.textContent = m.step;
