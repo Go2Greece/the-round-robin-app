@@ -153,6 +153,54 @@ Decisions, none of them made:
 
 ---
 
+## Templates move into the database
+
+Graham's call, 26 December 2026, after an evening spent drawing two new templates by hand:
+**templates are going into a new collection, so a new kind of diagram no longer means an app
+release.** The reasoning is what the evening demonstrated rather than anything theoretical. Nobody
+could predict the DNS layout until it was drawn and looked at, so building templates up front would
+mostly be guesswork; they have to be added one at a time, when a real lesson asks for one.
+
+Today a template is a JavaScript file in `TheRoundRobin/Resources/Raw/js/templates/` plus its rules
+compiled into the API as an `ITemplateSchema`. There are now four: `connection-flow`,
+`worked-table`, `sequence-ladder` and `hub-and-spokes`. Each is 3 to 9 KB, so fifty would be about
+a third of a megabyte, which is nothing. **Size was never the problem. The app release is.**
+
+- [ ] **A new collection for templates, `rr_templates`.**
+      One document per template, holding the renderer, the styling it needs, and - this is the part
+      that makes it work - **its validation rules as data**, not compiled into the API. If the rules
+      stay in C# then adding a template still needs an API deployment and the two halves can drift
+      apart, which defeats the point. The API, the MCP's `get_template_schema` and the Admin preview
+      must all read the rules from that one document.
+
+- [ ] **The app downloads templates and caches them.**
+      It is then running code fetched from a server, so: HTTPS only, and a cache so it still works
+      offline. Keep the core few bundled in the app as the offline fallback, the way bundled sample
+      content already works.
+
+- [ ] **Lock down who can write `rr_templates`.**
+      Whoever can write to it can run code on every phone. This is the real cost of the approach and
+      needs deciding deliberately, not inherited from how the other collections are protected.
+
+- [ ] **Host the API, then expose the MCP as a remote connector.**
+      Needed for the next item and blocked by the Cloudflare deployment. Nothing can be browser-side
+      while the API lives on a PC.
+
+- [ ] **Let a browser-side Claude read the template list and push a design.**
+      Graham's point, made several times before it landed: a layout is fixed by eye, in visual
+      back-and-forth, and correcting a drawing blind through code means each fix can quietly break
+      something else. Once the API is hosted and the MCP is a remote connector, Claude Design can
+      call it for the templates that exist and their rules, the look gets settled where it can be
+      seen, and only then does it become a template.
+
+- [ ] **Known fault in `hub-and-spokes`: the last round of fixes dropped arrows that were there
+      before.** Recorded, not fixed - Graham stopped the work deliberately rather than have it
+      patched blind again. The arrowheads on completed wires are not all drawn after the badge
+      z-index and perpendicular-offset changes. Fix this *after* the layout is settled visually,
+      not before.
+
+---
+
 ## Content, needing technical review
 
 - [ ] **Every insight is a first draft.** OneConnect, virtual server precedence, SNAT Auto Map and
