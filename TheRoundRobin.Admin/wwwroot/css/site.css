@@ -429,10 +429,16 @@ dialog.ask.wide{max-width:560px;width:92vw}
   border: 1px solid #ecd79a; border-radius: 3px; padding: 1px 6px; vertical-align: 1px; }
 
 /* --- the paragraph list --- */
-.repeat { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
-.repeat-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; }
-.repeat-n { font-family: var(--mono); font-size: 11px; color: var(--faint); padding-top: 9px; text-align: right; }
-.repeat-tools { display: flex; flex-direction: column; gap: 4px; }
+/* Named paras-*, not repeat-*, because the Alerts module already owns .repeat and its
+   align-items:center would shrink every row to its content and centre it. */
+.paras { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 8px 0 12px; }
+.paras-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.paras-row textarea { width: 100%; min-height: 76px; resize: vertical; padding: 9px 12px;
+  border: 1px solid var(--hair); border-radius: 9px; font: inherit; font-size: 14.5px;
+  line-height: 1.55; color: var(--ink); background: var(--card); }
+.paras-row textarea:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: transparent; }
+.paras-n { font-family: var(--mono); font-size: 11px; color: var(--faint); padding-top: 12px; text-align: right; }
+.paras-tools { display: flex; gap: 4px; align-items: flex-start; }
 .btn-tiny { padding: 2px 7px; font-size: 11px; line-height: 17px; }
 
 /* --- the JSON editor --- */

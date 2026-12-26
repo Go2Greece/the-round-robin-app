@@ -149,13 +149,13 @@
                 Shown under the animation, in order. Mark code with `backticks`.
             </p>
 
-            <div class="repeat" id="paragraphs">
+            <div class="paras" id="paragraphs">
                 @for (var i = 0; i < Math.Max(f.Body.Count, 1); i++)
                 {
-                    <div class="repeat-row">
-                        <span class="repeat-n">@(i + 1)</span>
+                    <div class="paras-row">
+                        <span class="paras-n">@(i + 1)</span>
                         <textarea name="Body" rows="3">@(i < f.Body.Count ? f.Body[i] : "")</textarea>
-                        <div class="repeat-tools">
+                        <div class="paras-tools">
                             <button type="button" class="btn btn-tiny btn-quiet" data-move="up" title="Move up">↑</button>
                             <button type="button" class="btn btn-tiny btn-quiet" data-move="down" title="Move down">↓</button>
                             <button type="button" class="btn btn-tiny btn-danger" data-remove title="Remove">Remove</button>

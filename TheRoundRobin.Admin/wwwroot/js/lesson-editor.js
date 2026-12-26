@@ -79,14 +79,14 @@
     function renumber() {
         if (!list) return;
         Array.prototype.forEach.call(list.children, function (row, i) {
-            var n = row.querySelector('.repeat-n');
+            var n = row.querySelector('.paras-n');
             if (n) n.textContent = String(i + 1);
         });
     }
 
     if (list) {
         list.addEventListener('click', function (e) {
-            var row = e.target.closest('.repeat-row');
+            var row = e.target.closest('.paras-row');
             if (!row) return;
 
             if (e.target.hasAttribute('data-remove')) {
