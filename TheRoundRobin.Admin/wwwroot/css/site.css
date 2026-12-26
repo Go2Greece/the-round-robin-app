@@ -529,3 +529,18 @@ textarea.tall { width: 100%; resize: vertical; padding: 10px 12px; border: 1px s
 textarea.tall:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: transparent; }
 .field.internal { border-left: 3px solid #b8860b; padding-left: 14px; background: #fffdf5;
   padding-top: 12px; padding-bottom: 10px; padding-right: 12px; border-radius: 0 8px 8px 0; }
+
+/* Scheduled lessons, coloured by how much content is queued. Pastel backgrounds with a matching
+   number and border, the card's own size and type untouched, so it reads as the same tile in a
+   different state rather than a different kind of thing. */
+.tile.tone-critical { background: #fdf0ee; border-color: #f2c4bc; }
+.tile.tone-critical .v { color: #a3291a; }
+.tile.tone-critical .n { color: #8a3b2e; }
+
+.tile.tone-warning { background: #fdf7e8; border-color: #ecd9a4; }
+.tile.tone-warning .v { color: #8a6400; }
+.tile.tone-warning .n { color: #7a5d1c; }
+
+.tile.tone-healthy { background: #eef7f0; border-color: #bfdfc7; }
+.tile.tone-healthy .v { color: #1d6b32; }
+.tile.tone-healthy .n { color: #2f6b40; }

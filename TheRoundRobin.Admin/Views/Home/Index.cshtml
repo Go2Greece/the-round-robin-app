@@ -4,13 +4,15 @@
     ViewData["Nav"] = "Dashboard";
 
     // A null value means the figure does not exist yet, and the tile says so rather than
-    // showing an invented number.
-    (string Label, int? Value, string Note)[] tiles =
+    // showing an invented number. A tone colours the tile; only the scheduled one has any.
+    var (scheduledTone, scheduledNote) = Model.Thresholds.Read(Model.ScheduledLessons);
+
+    (string Label, int? Value, string Note, string Tone)[] tiles =
     [
-        ("Active vendors",     Model.TotalVendors,      "Offered to subscribers"),
-        ("Published lessons",  Model.TotalLessons,      "Live across all vendors"),
-        ("Scheduled lessons",  Model.ScheduledLessons,  "Approved and dated, not yet live"),
-        ("Active subscribers", Model.ActiveSubscribers, "Subscriber accounts are not built yet"),
+        ("Active vendors",     Model.TotalVendors,      "Offered to subscribers", ""),
+        ("Published lessons",  Model.TotalLessons,      "Live across all vendors", ""),
+        ("Scheduled lessons",  Model.ScheduledLessons,  scheduledNote, scheduledTone),
+        ("Active subscribers", Model.ActiveSubscribers, "Subscriber accounts are not built yet", ""),
     ];
 
     var f = Model.Filter;
@@ -40,7 +42,7 @@
 <div class="tiles">
     @foreach (var tile in tiles)
     {
-        <article class="tile @(tile.Value is null ? "tile-none" : null)">
+        <article class="tile @(tile.Value is null ? "tile-none" : null) @(tile.Tone.Length > 0 ? "tone-" + tile.Tone : null)">
             <div class="k">@tile.Label</div>
             <div class="v">@(tile.Value is { } n ? n.ToString("N0") : "\u2014")</div>
             <div class="n">@tile.Note</div>

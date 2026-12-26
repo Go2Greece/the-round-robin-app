@@ -17,6 +17,9 @@ public class DashboardViewModel
     public int? ActiveSubscribers { get; set; }
     public List<LessonRow> RecentLessons { get; set; } = [];
 
+    /// <summary>What counts as low. Colours the Scheduled lessons tile and nothing else.</summary>
+    public ScheduledThresholds Thresholds { get; set; } = ScheduledThresholds.Default;
+
     // ---- the filtered schedule, from the API --------------------------------------
     public InsightPage Schedule { get; set; } = new();
     public InsightFilter Filter { get; set; } = new();
