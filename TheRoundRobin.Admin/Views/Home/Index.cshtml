@@ -3,12 +3,14 @@
     ViewData["Title"] = "Dashboard";
     ViewData["Nav"] = "Dashboard";
 
-    (string Label, int Value, string Note)[] tiles =
+    // A null value means the figure does not exist yet, and the tile says so rather than
+    // showing an invented number.
+    (string Label, int? Value, string Note)[] tiles =
     [
-        ("Total vendors",      Model.TotalVendors,      "Available to subscribers"),
-        ("Total lessons",      Model.TotalLessons,      "Published across all vendors"),
-        ("Scheduled lessons",  Model.ScheduledLessons,  "Queued for future dates"),
-        ("Active subscribers", Model.ActiveSubscribers, "Paying or in free trial"),
+        ("Active vendors",     Model.TotalVendors,      "Offered to subscribers"),
+        ("Published lessons",  Model.TotalLessons,      "Live across all vendors"),
+        ("Scheduled lessons",  Model.ScheduledLessons,  "Approved and dated, not yet live"),
+        ("Active subscribers", Model.ActiveSubscribers, "Subscriber accounts are not built yet"),
     ];
 
     var f = Model.Filter;
@@ -33,15 +35,14 @@
         <h1>Dashboard</h1>
         <p class="sub">An overview of content and subscribers.</p>
     </div>
-    <div class="mock">Counters and recent lessons are mock</div>
 </div>
 
 <div class="tiles">
     @foreach (var tile in tiles)
     {
-        <article class="tile">
+        <article class="tile @(tile.Value is null ? "tile-none" : null)">
             <div class="k">@tile.Label</div>
-            <div class="v">@tile.Value.ToString("N0")</div>
+            <div class="v">@(tile.Value is { } n ? n.ToString("N0") : "\u2014")</div>
             <div class="n">@tile.Note</div>
         </article>
     }
@@ -140,8 +141,12 @@
     <section class="panel">
         <header class="ph">
             <h2>Recently added lessons</h2>
-            <span class="count">Last 7 days</span>
+            <span class="count">Newest first</span>
         </header>
+        @if (Model.RecentLessons.Count == 0)
+        {
+            <p class="none">@(Model.TilesError ?? "No lessons have been added yet.")</p>
+        }
         <ul class="feed">
             @foreach (var lesson in Model.RecentLessons)
             {
@@ -150,7 +155,7 @@
                     <div class="m">
                         <span>@lesson.Vendor</span>
                         <span class="dot">·</span>
-                        <span>@lesson.Seconds sec</span>
+                        <span>@(lesson.Seconds > 0 ? $"{lesson.Seconds} sec" : "no duration")</span>
                         <span class="dot">·</span>
                         <span>@lesson.AddedOn.ToString("d MMM")</span>
                     </div>

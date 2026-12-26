@@ -1,16 +1,20 @@
 namespace TheRoundRobin.Admin.Models;
 
 /// <summary>
-/// Everything the dashboard shows. The four global counters and the recent-lessons feed are still
-/// mock; the scheduled-content panel and its counters are real, filtered data from the API.
+/// Everything the dashboard shows. All of it is real data from the API, except the subscriber
+/// count, which has nothing behind it yet and is null so the tile can say so.
 /// </summary>
 public class DashboardViewModel
 {
-    // ---- global, still mock -------------------------------------------------------
+    // ---- the whole picture, not the filtered view ---------------------------------
     public int TotalVendors { get; set; }
     public int TotalLessons { get; set; }
     public int ScheduledLessons { get; set; }
-    public int ActiveSubscribers { get; set; }
+    /// <summary>
+    /// Null while subscriber accounts do not exist. The tile says so rather than showing a figure
+    /// nothing produces.
+    /// </summary>
+    public int? ActiveSubscribers { get; set; }
     public List<LessonRow> RecentLessons { get; set; } = [];
 
     // ---- the filtered schedule, from the API --------------------------------------
@@ -21,6 +25,9 @@ public class DashboardViewModel
 
     /// <summary>Set when the API could not be reached, so the panel can say so.</summary>
     public string? ScheduleError { get; set; }
+
+    /// <summary>Set when the tiles and the recent feed could not be loaded.</summary>
+    public string? TilesError { get; set; }
 }
 
 /// <summary>One row of the recently added lessons.</summary>

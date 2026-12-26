@@ -21,7 +21,7 @@ without asking. Treat unresolved decisions as unresolved.
 | `TheRoundRobin.Api.Tests` | xUnit tests that start the real API in memory and call every address against real Atlas. |
 | `TheRoundRobin.Web` | The promotional website. ASP.NET Core MVC (C#), one page. Port 5090 locally. |
 | `TheRoundRobin.Admin` | The internal administration panel. ASP.NET Core MVC (C#). Port 5100 locally. |
-| `TheRoundRobin.Mcp` | An MCP server, so a model can author content directly. Empty: no tools yet. |
+| `TheRoundRobin.Mcp` | An MCP server, so a model can author lessons directly. Eleven tools, over the API. |
 | `database/` | `seed.js` (sample data, run from mongosh) and `CONTENT.md` (how to write an insight). |
 
 ## Decisions made
@@ -73,30 +73,123 @@ without asking. Treat unresolved decisions as unresolved.
 - **Per-user alert state.** `rr_user_alerts`, one document per user and alert, written only when
   the user acts. Each state is its own nullable timestamp, so one action never resets another.
   Unique index on `userId` + `alertId`.
+- **Lesson statuses: ten, with one state machine and two actors.** Draft, Pending, Generating,
+  AwaitingReview, ChangesRequested, Approved, Scheduled, Published, Failed, Withdrawn. Stored
+  lower camelCase. `LessonWorkflow.CanMove(from, to, actor)` answers differently for an
+  administrator and a generator: a generator may only claim (Pending to Generating) and finish
+  (Generating to AwaitingReview or Failed). There is no entry by which a generator reaches
+  Approved, Scheduled, Published or Withdrawn, and nothing goes Draft to Published in one step.
+  A document with no `status` reads as draft.
+- **Claude may never approve, schedule or publish.** Enforced three times over: the MCP server
+  offers no such tool, the ContentGeneration key is refused by every `/api/admin` route, and the
+  state machine refuses the move whatever the routing. Treat all three as load-bearing.
+- **Claiming is atomic.** `FindOneAndUpdate` matches on the lesson still being Pending, so of two
+  generators racing exactly one wins. A claim carries `claimedBy`, `claimedAt` and
+  `claimExpiresAt`; a job still Generating past its expiry goes back to Pending, on demand via
+  `POST /api/admin/insights/recover-abandoned` and once at API startup.
+- **Optimistic concurrency.** Every lesson has an integer `version`, incremented on each write and
+  matched in the update filter. A save against a stale version returns 409 rather than overwriting
+  someone else's work.
+- **The mobile projection is an allow-list, not an exclude-list.** `MongoContentStore` names the
+  eleven fields the app reads. This matters: it was an exclude-list naming `content` and `body`,
+  which made every new field public by default and leaked `privateInstructions`,
+  `revisionInstructions`, `generationError` and `claimedBy` the moment a lesson carried them. A
+  field added to `rr_insights` is now private until someone adds it to that list on purpose.
+- **Animation content is a `BsonDocument`, not a C# class.** connection-flow wants clients and
+  packets, worked-table wants rows and columns; typing it would force the next template to fit one
+  of those or need a deployment. It crosses HTTP as `JsonNode`, converted with
+  `JsonOutputMode.RelaxedExtendedJson` so numeric precision survives the round trip.
+- **Templates own their own rules.** `ITemplateSchema` per template, derived by reading the
+  renderer the app actually runs, publishing JSON Schema plus `x-rules` for what a schema cannot
+  express. Content that satisfies the renderer is the only definition of valid, so the tests assert
+  the existing lessons pass. They catch the three faults that break an animation silently rather
+  than loudly: a packet naming no such client, a packet whose start equals its end (the renderer
+  divides by zero), and `parts` not ascending from zero.
+- **`durationLabel` is derived**, never typed: `"{durationSeconds} sec"`, recomputed on every write.
+- **The Admin's preview is the app.** An MSBuild target copies `core.js`, both templates, `app.css`
+  and the Fira fonts from `TheRoundRobin/Resources/Raw` into `TheRoundRobin.Admin/wwwroot/preview/app/`
+  at build time. Those copies are git-ignored; the MAUI project is the single source of truth, so
+  change a template there and the next Admin build picks it up. It runs in an iframe because
+  `app.css` styles bare elements and would otherwise repaint the administration page. The frame
+  takes the editor's current values over `postMessage`, so unsaved work plays.
 - **Lesson statuses are not settled.** `CONTENT.md` defines only that `published` shows in the app
   and anything else is hidden, and every document in `rr_insights` is `published`. The dashboard
   counters cover draft, pending, awaitingReview, approved, scheduled and published because Graham
   named those six; nothing in the app or the API treats the middle four differently from draft, and
   no content uses them, so they read zero. *Needs Graham's nod before any of them means anything.*
+  The ten statuses above are now implemented end to end, but only `published` is what the app reads.
 - **Settings added on request.** Narration (drives a speaker button on the player; no audio exists yet) and
   Sticky diagram (pins the diagram and controls while the text scrolls; default off).
 - **Pricing in use (provisional).** EUR 9 a month including 3 vendors, EUR 2 per extra vendor, 3-day free trial,
   billed through Google Play. Sign-in is Google Sign-In only.
 
-## State on 24 December 2026
+## The editorial workflow
+
+```
+  Draft ──submit──▶ Pending ──claim──▶ Generating ──submit──▶ AwaitingReview
+                       ▲                    │                       │
+                       │                    └──fail──▶ Failed       ├──approve──▶ Approved ──▶ Scheduled ──▶ Published
+                       │                                  │         │                                  ▲        │
+                       └──retry───────────────────────────┘         └──request-changes──▶ ChangesRequested      │
+                                                                                                │               │
+                                                                                                └──submit───────┘
+                                                                                      Published ──withdraw──▶ Withdrawn
+```
+
+An administrator drives everything except claim, generator-submit and fail, which only a
+ContentGeneration credential can do. Any status can return to Draft, which releases the claim.
+
+## The endpoints
+
+**Administration, `/api/admin/insights`** — `X-API-Key`, ReadOnly for GET, ReadWrite for writes.
+
+| Route | What it does |
+|---|---|
+| `GET /` | A page of lessons. Every filter optional: vendor, product, status, date, search, sort, descending, page, pageSize. Returns items, total and the counts over everything matched. |
+| `GET /statuses`, `GET /templates` | The pickers. |
+| `GET /templates/{name}/schema` | JSON Schema plus the renderer's own rules. |
+| `POST /validate` | Checks content against a template without saving. |
+| `GET /{id}`, `POST /`, `PUT /{id}`, `DELETE /{id}` | The lesson. Delete only while Draft. |
+| `GET /{id}/revisions`, `GET /revisions/{revisionId}` | The history. |
+| `POST /{id}/duplicate` | A Draft copy. |
+| `POST /{id}/{submit\|approve\|request-changes\|schedule\|publish\|withdraw\|retry\|revert-to-draft}` | The workflow moves. |
+| `POST /recover-abandoned` | Lapsed claims back to Pending. |
+
+**Content generation, `/api/content`** — the ContentGeneration key only; administration keys are
+refused. `vendors`, `pending`, `revisions`, `insights/{id}`, `templates`,
+`templates/{name}/schema`, `templates/{name}/example`, `validate`, `insights/{id}/claim`,
+`insights/{id}/submit`, `insights/{id}/fail`. There is deliberately no route that publishes,
+approves, schedules, withdraws or deletes.
+
+**Mobile** — unchanged, still needs no key.
+
+## The MCP server
+
+Eleven tools: `list_vendors`, `list_pending_insights`, `list_revision_requests`, `get_insight`,
+`claim_insight`, `list_templates`, `get_template_schema`, `get_example_insight`,
+`validate_content`, `submit_insight`, `report_failure`.
+
+It reaches the API over HTTP and never opens a database connection, so the state machine, the
+atomic claim and template validation all still apply. Configuration is two environment variables,
+`RoundRobin__ApiBase` and `RoundRobin__ContentKey`; registration and an end-to-end test are in
+`TheRoundRobin.Mcp/README.md`. The key is `ApiKeys:ContentGeneration` on the API, in user secrets.
+
+## State on 26 December 2026
 
 - The app runs on the Pixel 7 API 36 emulator. If it opens and closes at once, cold boot the emulator.
 - The API has run against Atlas and returned OneConnect.
-- `TheRoundRobin.Api.Tests` compiles and all 20 pass (run against a local MongoDB, not Atlas).
+- `TheRoundRobin.Api.Tests`: 87 pass against a local MongoDB, not Atlas.
 - Not yet confirmed: the app reading from the API on the emulator, and the status-bar padding fix in
   `MainPage.cs`.
-- The Admin has three working modules, all over the API and never straight to Mongo: Vendors (full
-  CRUD), Legal Documents (read and update only) and Alerts & News (full CRUD, with vendor
-  targeting, scheduling, expiry and withdrawal). Lessons, Content Schedule, Subscribers and
-  Settings are still stubs. The dashboard's Lessons panel is real, filtered data from
-  `/api/admin/insights` with a counter strip, and shows every lesson by default: a filter applies
-  only where a value was supplied, so there is no implicit date restriction. The four top tiles
-  and Recently added lessons are still mock.
+- The Admin has four working modules, all over the API and never straight to Mongo: Vendors (full
+  CRUD), Legal Documents (read and update only), Alerts & News (full CRUD, with vendor targeting,
+  scheduling, expiry and withdrawal) and Lessons (the list, a five-tab editor and every workflow
+  move). Content Schedule, Subscribers and Settings are still stubs.
+- The dashboard is real throughout but one tile. Active vendors, Published lessons, Scheduled
+  lessons and Recently added lessons all come from the API; Active subscribers shows an em dash
+  and says subscriber accounts are not built, because nothing produces that figure. The Lessons
+  panel shows every lesson by default: a filter applies only where a value was supplied, so there
+  is no implicit date restriction. `MockDashboard.cs` is deleted.
 - `android:usesCleartextTraffic="true"` is on so the emulator can call the local API over HTTP.
   Turn it off once the API is on HTTPS.
 
@@ -104,7 +197,9 @@ without asking. Treat unresolved decisions as unresolved.
 
 Real Google Sign-In, Google Play Billing, push notifications, per-user saved and read state on the server,
 narration audio, the Cloudflare deployment, privacy policy and terms (the text in the app is placeholder),
-a proper mascot (the robin is a code-drawn placeholder).
+a proper mascot (the robin is a code-drawn placeholder). No subscriber accounts exist, so the
+dashboard's subscriber tile has nothing to show. Content Schedule, Subscribers and Settings in the
+Admin are still stubs. Voiceover generation was explicitly out of scope and is not started.
 
 ## Content that needs the owner's technical review
 

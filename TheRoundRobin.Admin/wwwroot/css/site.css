@@ -485,3 +485,6 @@ textarea.code { font-family: var(--mono); font-size: 12.5px; line-height: 19px; 
 .pill-published        { background: #d9efe0; color: #14592a; }
 .pill-failed           { background: #fdecea; color: #a81d1d; }
 .pill-withdrawn        { background: #f1f1f4; color: #6b6f80; }
+
+.tile-none .v { color: var(--faint); }
+.tile-none .n { font-style: italic; }
