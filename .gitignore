@@ -13,3 +13,6 @@ obj/
 [Pp]assword*.txt
 secrets.json
 *.secret
+
+# Copied from the MAUI project at build time; the MAUI project is the source of truth.
+TheRoundRobin.Admin/wwwroot/preview/app/

@@ -1,0 +1,423 @@
+@model InsightEditorViewModel
+@{
+    var f = Model.Form;
+    ViewData["Title"] = f.IsNew ? "New lesson" : f.Title;
+    ViewData["Nav"] = "Lessons";
+
+    (string Id, string Label)[] tabs =
+    [
+        ("general",    "General"),
+        ("content",    "Lesson content"),
+        ("animation",  "Animation"),
+        ("preview",    "Preview"),
+        ("publishing", "Publishing"),
+    ];
+}
+
+<div class="head">
+    <div>
+        <h1>@(f.IsNew ? "New lesson" : f.Title)</h1>
+        <p class="sub">
+            @if (f.IsNew)
+            {
+                <text>Write the brief, then submit it for generation.</text>
+            }
+            else
+            {
+                <span class="pill pill-@LessonStatusText.Css(f.Status)">@LessonStatusText.Label(f.Status)</span>
+                <span class="dot">·</span><span class="mono">@f.Slug</span>
+                <span class="dot">·</span><text>version @f.Version</text>
+            }
+        </p>
+    </div>
+    <a class="btn btn-quiet" asp-action="Index">Back to lessons</a>
+</div>
+
+<form method="post" id="lesson-form"
+      asp-action="@(f.IsNew ? "Create" : "Edit")" asp-route-id="@f.Id">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Form.Id" name="Id">
+    <input type="hidden" asp-for="Form.Version" name="Version">
+    <input type="hidden" name="tab" id="current-tab" value="@Model.Tab">
+
+    <div asp-validation-summary="ModelOnly" class="note err"></div>
+
+    <nav class="tabstrip" role="tablist">
+        @foreach (var t in tabs)
+        {
+            <button type="button" class="tabbtn @(Model.Tab == t.Id ? "on" : "")"
+                    role="tab" aria-selected="@(Model.Tab == t.Id ? "true" : "false")"
+                    data-tab="@t.Id">@t.Label</button>
+        }
+    </nav>
+
+    <!-- ============================ GENERAL ============================ -->
+    <section class="panel tabpane" data-pane="general">
+        <div class="pad">
+            <div class="two">
+                <div class="field">
+                    <label asp-for="Form.Vendor" class="lbl">Vendor</label>
+                    <select asp-for="Form.Vendor" name="Vendor">
+                        <option value="">Choose a vendor</option>
+                        @foreach (var v in Model.Vendors)
+                        {
+                            <option value="@v.Slug" selected="@(f.Vendor == v.Slug)">@v.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Form.Vendor" class="err-text"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Form.Product" class="lbl">Product</label>
+                    <input asp-for="Form.Product" name="Product" placeholder="LTM, ASM, ADC…">
+                    <span asp-validation-for="Form.Product" class="err-text"></span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label asp-for="Form.Title" class="lbl">Title</label>
+                <input asp-for="Form.Title" name="Title" id="title-input" placeholder="Understanding OneConnect">
+                <span asp-validation-for="Form.Title" class="err-text"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Form.Slug" class="lbl">
+                    Slug
+                    <span class="hint">Made from the title. Change it only if you must; the app uses it as the lesson's id.</span>
+                </label>
+                <input asp-for="Form.Slug" name="Slug" id="slug-input" class="mono" placeholder="f5-oneconnect">
+                <span asp-validation-for="Form.Slug" class="err-text"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Form.PublicDescription" class="lbl">
+                    Public description
+                    <span class="hint">Subscribers can see this.</span>
+                </label>
+                <textarea asp-for="Form.PublicDescription" name="PublicDescription" rows="3"></textarea>
+                <span asp-validation-for="Form.PublicDescription" class="err-text"></span>
+            </div>
+
+            <div class="field internal">
+                <label asp-for="Form.PrivateInstructions" class="lbl">
+                    Private instructions
+                    <span class="flag">Internal — never shown to subscribers</span>
+                </label>
+                <p class="hint block">
+                    The brief. Say what the lesson must teach, what the animation should show, and
+                    anything to avoid. This is what the generator reads, and it is the single
+                    biggest influence on what comes back.
+                </p>
+                <textarea asp-for="Form.PrivateInstructions" name="PrivateInstructions" rows="14"
+                          placeholder="Teach why OneConnect lets one server connection serve several clients…"></textarea>
+                <span asp-validation-for="Form.PrivateInstructions" class="err-text"></span>
+            </div>
+
+            <div class="three">
+                <div class="field">
+                    <label asp-for="Form.DurationSeconds" class="lbl">Target duration (seconds)</label>
+                    <input asp-for="Form.DurationSeconds" name="DurationSeconds" type="number" min="10" max="600">
+                    <span class="hint" id="duration-label"></span>
+                    <span asp-validation-for="Form.DurationSeconds" class="err-text"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Form.Template" class="lbl">Animation template</label>
+                    <select asp-for="Form.Template" name="Template" id="template-select">
+                        <option value="">Choose a template</option>
+                        @foreach (var t in Model.Templates)
+                        {
+                            <option value="@t.Name" selected="@(f.Template == t.Name)" title="@t.Summary">@t.Name</option>
+                        }
+                    </select>
+                    <span class="hint" id="template-summary"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Form.MinAppVersion" class="lbl">Minimum app version</label>
+                    <input asp-for="Form.MinAppVersion" name="MinAppVersion" type="number" min="1">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================== LESSON CONTENT ========================= -->
+    <section class="panel tabpane" data-pane="content">
+        <div class="pad">
+            <h2 class="sec">Teaching paragraphs</h2>
+            <p class="hint block">
+                Shown under the animation, in order. Mark code with `backticks`.
+            </p>
+
+            <div class="repeat" id="paragraphs">
+                @for (var i = 0; i < Math.Max(f.Body.Count, 1); i++)
+                {
+                    <div class="repeat-row">
+                        <span class="repeat-n">@(i + 1)</span>
+                        <textarea name="Body" rows="3">@(i < f.Body.Count ? f.Body[i] : "")</textarea>
+                        <div class="repeat-tools">
+                            <button type="button" class="btn btn-tiny btn-quiet" data-move="up" title="Move up">↑</button>
+                            <button type="button" class="btn btn-tiny btn-quiet" data-move="down" title="Move down">↓</button>
+                            <button type="button" class="btn btn-tiny btn-danger" data-remove title="Remove">Remove</button>
+                        </div>
+                    </div>
+                }
+            </div>
+            <button type="button" class="btn btn-small" id="add-paragraph">Add paragraph</button>
+            <span asp-validation-for="Form.Body" class="err-text"></span>
+
+            <h2 class="sec">Further reading</h2>
+            <div class="two">
+                <div class="field">
+                    <label asp-for="Form.FurtherLabel" class="lbl">Label</label>
+                    <input asp-for="Form.FurtherLabel" name="FurtherLabel"
+                           placeholder="K7208, Overview of the OneConnect profile">
+                    <span asp-validation-for="Form.FurtherLabel" class="err-text"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.FurtherUrl" class="lbl">URL</label>
+                    <input asp-for="Form.FurtherUrl" name="FurtherUrl" class="mono"
+                           placeholder="https://my.f5.com/manage/s/article/K7208">
+                    <span asp-validation-for="Form.FurtherUrl" class="err-text"></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================== ANIMATION ============================ -->
+    <section class="panel tabpane" data-pane="animation">
+        <div class="pad">
+            <div class="row-between">
+                <div>
+                    <h2 class="sec flush">Animation content</h2>
+                    <p class="hint block">
+                        The data the template draws from. Validate before saving: the API refuses
+                        content its renderer cannot draw.
+                    </p>
+                </div>
+                <div class="json-tools">
+                    <button type="button" class="btn btn-small" id="json-validate">Validate</button>
+                    <button type="button" class="btn btn-small btn-quiet" id="json-format">Format</button>
+                    <button type="button" class="btn btn-small btn-quiet" id="json-copy">Copy</button>
+                </div>
+            </div>
+
+            <div id="json-report" class="json-report" hidden></div>
+
+            <div class="field">
+                <label asp-for="Form.ContentJson" class="sr">Animation JSON</label>
+                <textarea asp-for="Form.ContentJson" name="ContentJson" id="content-json"
+                          class="code" rows="26" spellcheck="false" wrap="off"></textarea>
+                <span asp-validation-for="Form.ContentJson" class="err-text"></span>
+            </div>
+
+            @if (f.ContentProblems.Count > 0)
+            {
+                <div class="note err">
+                    <b>The stored content does not match its template:</b>
+                    <ul class="tight">
+                        @foreach (var p in f.ContentProblems) { <li class="mono">@p</li> }
+                    </ul>
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- =========================== PREVIEW ============================= -->
+    <section class="panel tabpane" data-pane="preview">
+        <div class="pad">
+            <div class="row-between">
+                <div>
+                    <h2 class="sec flush">Preview</h2>
+                    <p class="hint block">
+                        The app's own renderer, player and stylesheet, on a phone-sized stage.
+                        It plays what is in the editor now, saved or not.
+                    </p>
+                </div>
+                <button type="button" class="btn btn-small" id="preview-refresh">Reload preview</button>
+            </div>
+
+            <div class="preview-wrap">
+                <div class="phone-shell">
+                    <iframe id="preview-frame" src="~/preview/frame.html" title="Lesson preview"
+                            sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+                </div>
+
+                <div class="preview-side">
+                    <div class="preview-controls">
+                        <button type="button" class="btn btn-small" id="pv-play">Play</button>
+                        <button type="button" class="btn btn-small btn-quiet" id="pv-pause">Pause</button>
+                        <button type="button" class="btn btn-small btn-quiet" id="pv-restart">Restart</button>
+                    </div>
+                    <label class="lbl" for="pv-seek">Timeline</label>
+                    <input type="range" id="pv-seek" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+                    <div class="mono pv-time"><span id="pv-elapsed">0:00</span> / <span id="pv-total">0:00</span></div>
+                    <div id="pv-status" class="hint block"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================== PUBLISHING =========================== -->
+    <section class="panel tabpane" data-pane="publishing">
+        <div class="pad">
+            @if (f.IsNew)
+            {
+                <p class="none">Save the lesson first; the workflow starts once it exists.</p>
+            }
+            else
+            {
+                <div class="two">
+                    <div>
+                        <h2 class="sec flush">Where it is</h2>
+                        <dl class="facts">
+                            <dt>Status</dt>
+                            <dd><span class="pill pill-@LessonStatusText.Css(f.Status)">@LessonStatusText.Label(f.Status)</span></dd>
+                            <dt>Created</dt><dd class="mono">@When(f.CreatedAt)</dd>
+                            <dt>Last saved</dt><dd class="mono">@When(f.UpdatedAt)</dd>
+                            <dt>Generated</dt><dd class="mono">@When(f.GeneratedAt)</dd>
+                            <dt>Reviewed</dt><dd class="mono">@When(f.ReviewedAt)</dd>
+                            <dt>Approved</dt><dd class="mono">@When(f.ApprovedAt)</dd>
+                        </dl>
+                    </div>
+
+                    <div>
+                        <h2 class="sec flush">Generation</h2>
+                        @if (!string.IsNullOrWhiteSpace(f.ClaimedBy))
+                        {
+                            <p class="hint block">
+                                Held by <b class="mono">@f.ClaimedBy</b>@(f.ClaimExpiresAt is { } e ? $", until {e.ToLocalTime():HH:mm}" : "").
+                                @if (f.ClaimLapsed)
+                                {
+                                    <span class="chip warn">The claim has lapsed; it can go back in the queue.</span>
+                                }
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="hint block">Nobody is working on it.</p>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(f.GenerationError))
+                        {
+                            <div class="note err"><b>The last attempt failed:</b> @f.GenerationError</div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(f.RevisionInstructions))
+                        {
+                            <div class="note"><b>Changes asked for:</b> @f.RevisionInstructions</div>
+                        }
+                    </div>
+                </div>
+
+                <h2 class="sec">Publication date</h2>
+                <div class="field narrow">
+                    <label asp-for="Form.PublishDate" class="sr">Publication date</label>
+                    <input asp-for="Form.PublishDate" name="PublishDate" type="datetime-local" id="publish-date">
+                    <span class="hint">Your local time; stored as UTC.</span>
+                </div>
+
+                @if (Model.Revisions.Count > 0)
+                {
+                    <h2 class="sec">Revision history</h2>
+                    <p class="hint block">Kept automatically before each new submission overwrites the last.</p>
+                    <table class="rows compact">
+                        <thead>
+                            <tr><th scope="col">#</th><th scope="col">Kept</th><th scope="col">Was</th>
+                                <th scope="col">Paragraphs</th><th scope="col">Asked for</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.Revisions)
+                            {
+                                <tr>
+                                    <td class="mono">@r.Revision</td>
+                                    <td class="mono nowrap">@r.CreatedAt.ToLocalTime().ToString("d MMM, HH:mm")</td>
+                                    <td class="mono">@r.Status</td>
+                                    <td class="mono">@r.Body.Count</td>
+                                    <td>@(string.IsNullOrWhiteSpace(r.RevisionInstructions) ? "—" : r.RevisionInstructions)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            }
+        </div>
+    </section>
+
+    <!-- ============================ ACTIONS ============================ -->
+    <div class="actionbar">
+        <button type="submit" class="btn btn-primary">
+            @(f.IsNew ? "Save draft" : "Save changes")
+        </button>
+        <a class="btn btn-quiet" asp-action="Index">Cancel</a>
+    </div>
+</form>
+
+@if (!f.IsNew)
+{
+    <div class="actionbar workflow">
+        <span class="lbl">Workflow</span>
+
+        @foreach (var move in Moves(f))
+        {
+            <form method="post" asp-action="Action" asp-route-id="@f.Id" class="inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="move" value="@move.Key">
+                <input type="hidden" name="version" value="@f.Version">
+                @if (move.Key == "schedule")
+                {
+                    <input type="hidden" name="publishDate" id="schedule-date-value">
+                }
+                @if (move.Key == "request-changes")
+                {
+                    <input type="hidden" name="revisionInstructions" id="revision-value">
+                }
+                <button type="submit" class="btn btn-small @move.Css"
+                        data-move="@move.Key"
+                        data-confirm="@move.Confirm">@move.Label</button>
+            </form>
+        }
+
+        <form method="post" asp-action="Action" asp-route-id="@f.Id" class="inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="move" value="duplicate">
+            <input type="hidden" name="version" value="@f.Version">
+            <button type="submit" class="btn btn-small btn-quiet">Duplicate</button>
+        </form>
+    </div>
+}
+
+@functions {
+    static string When(DateTime? t) => t is null ? "—" : t.Value.ToLocalTime().ToString("d MMM yyyy, HH:mm");
+
+    record Move(string Key, string Label, string Css, string Confirm);
+
+    static List<Move> Moves(InsightForm f)
+    {
+        var list = new List<Move>();
+        if (f.Can(LessonStatus.Pending))
+            list.Add(new("submit", f.Status == LessonStatus.Failed ? "Retry generation" : "Submit for generation",
+                "", "Send this lesson to the generation queue?"));
+        if (f.Can(LessonStatus.Approved))
+            list.Add(new("approve", "Approve", "btn-primary",
+                "Approve this lesson? It can then be scheduled or published to subscribers."));
+        if (f.Can(LessonStatus.ChangesRequested))
+            list.Add(new("request-changes", "Request changes", "", ""));
+        if (f.Can(LessonStatus.Scheduled))
+            list.Add(new("schedule", "Schedule", "", ""));
+        if (f.Can(LessonStatus.Published))
+            list.Add(new("publish", "Publish now", "btn-primary",
+                "Publish this lesson? It becomes visible to every subscriber who follows this vendor, immediately."));
+        if (f.Can(LessonStatus.Withdrawn))
+            list.Add(new("withdraw", "Withdraw", "btn-danger",
+                "Withdraw this lesson? Subscribers will stop seeing it. Some may already have read it."));
+        if (f.Can(LessonStatus.Draft) && f.Status != LessonStatus.Draft)
+            list.Add(new("revert-to-draft", "Return to draft", "btn-quiet",
+                "Take this lesson back to draft? Any generation claim on it is released."));
+        return list;
+    }
+}
+
+@section Scripts {
+    <script src="~/js/lesson-editor.js" asp-append-version="true"></script>
+}

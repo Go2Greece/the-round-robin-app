@@ -19,12 +19,12 @@
     [
         ("Lessons",          s.TotalMatching,          "total"),
         ("Vendors",          s.DistinctVendors,        "vendors"),
-        ("Draft",            s.Of("draft"),            "draft"),
-        ("Pending",          s.Of("pending"),          "pending"),
-        ("Awaiting review",  s.Of("awaitingReview"),   "awaiting"),
-        ("Approved",         s.Of("approved"),         "approved"),
-        ("Scheduled",        s.Of("scheduled"),        "scheduled"),
-        ("Published",        s.Of("published"),        "published"),
+        ("Draft",            s.Of(LessonStatus.Draft),          "draft"),
+        ("Pending",          s.Of(LessonStatus.Pending),        "pending"),
+        ("Awaiting review",  s.Of(LessonStatus.AwaitingReview), "awaiting"),
+        ("Approved",         s.Of(LessonStatus.Approved),       "approved"),
+        ("Scheduled",        s.Of(LessonStatus.Scheduled),      "scheduled"),
+        ("Published",        s.Of(LessonStatus.Published),      "published"),
     ];
 }
 
@@ -122,8 +122,8 @@
                             <td class="nowrap">@row.VendorName</td>
                             <td class="title">@row.Title</td>
                             <td>
-                                <span class="pill pill-@row.Status.ToLowerInvariant()">
-                                    @(Model.Statuses.FirstOrDefault(x => x.Value == row.Status)?.Label ?? row.Status)
+                                <span class="pill pill-@LessonStatusText.Css(row.Status)">
+                                    @LessonStatusText.Label(row.Status)
                                 </span>
                             </td>
                         </tr>

@@ -1,0 +1,173 @@
+@model InsightListViewModel
+@{
+    ViewData["Title"] = "Lessons";
+    ViewData["Nav"] = "Lessons";
+    var f = Model.Filter;
+    var s = Model.Page.Summary;
+
+    (string Label, long Value, string Tone)[] counters =
+    [
+        ("Lessons",         s.TotalMatching,                      "total"),
+        ("Vendors",         s.DistinctVendors,                    "vendors"),
+        ("Draft",           s.Of(LessonStatus.Draft),             "draft"),
+        ("Pending",         s.Of(LessonStatus.Pending),           "pending"),
+        ("Generating",      s.Of(LessonStatus.Generating),        "generating"),
+        ("Awaiting review", s.Of(LessonStatus.AwaitingReview),    "awaiting"),
+        ("Changes",         s.Of(LessonStatus.ChangesRequested),  "changes"),
+        ("Approved",        s.Of(LessonStatus.Approved),          "approved"),
+        ("Scheduled",       s.Of(LessonStatus.Scheduled),         "scheduled"),
+        ("Published",       s.Of(LessonStatus.Published),         "published"),
+        ("Failed",          s.Of(LessonStatus.Failed),            "failed"),
+    ];
+}
+
+<div class="head">
+    <div>
+        <h1>Lessons</h1>
+        <p class="sub">Every lesson, from first brief to published.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">Create lesson</a>
+</div>
+
+<section class="panel scroll">
+    <form method="get" asp-action="Index" class="filters">
+        <input type="search" name="search" value="@f.Search" placeholder="Search title, slug or product"
+               aria-label="Search lessons" class="grow">
+
+        <select name="vendor" aria-label="Vendor">
+            <option value="">All vendors</option>
+            @foreach (var v in Model.Vendors)
+            {
+                <option value="@v.Slug" selected="@(f.Vendor == v.Slug)">@v.Name</option>
+            }
+        </select>
+
+        @if (Model.Products.Count > 0)
+        {
+            <select name="product" aria-label="Product">
+                <option value="">All products</option>
+                @foreach (var p in Model.Products)
+                {
+                    <option value="@p" selected="@(f.Product == p)">@p</option>
+                }
+            </select>
+        }
+
+        <select name="status" aria-label="Status">
+            <option value="">All statuses</option>
+            @foreach (var option in Model.Statuses)
+            {
+                <option value="@option.Value" selected="@(f.Status == option.Value)">@option.Label</option>
+            }
+        </select>
+
+        <input type="date" name="date" value="@(f.Date?.ToString("yyyy-MM-dd"))" aria-label="Publication date">
+
+        <button type="submit" class="btn btn-small">Filter</button>
+        <a class="btn btn-small btn-quiet" asp-action="Index">Clear filters</a>
+    </form>
+
+    <div class="counters" aria-label="Counts for the filtered lessons">
+        @foreach (var c in counters)
+        {
+            <div class="counter c-@c.Tone">
+                <span class="cv">@c.Value.ToString("N0")</span>
+                <span class="ck">@c.Label</span>
+            </div>
+        }
+    </div>
+
+    @if (Model.Error is { } problem)
+    {
+        <p class="none bad">@problem</p>
+    }
+    else if (Model.Page.Items.Count == 0)
+    {
+        <p class="none">
+            @(f.Any
+                ? "No lessons match those filters. Try something else, or clear the filters."
+                : "There are no lessons yet. Create one to get started.")
+        </p>
+    }
+    else
+    {
+        <table class="rows">
+            <thead>
+                <tr>
+                    <th scope="col">Vendor</th>
+                    <th scope="col">Product</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Duration</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Publication</th>
+                    <th scope="col">Last updated</th>
+                    <th scope="col"><span class="sr">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Page.Items)
+                {
+                    <tr>
+                        <td class="nowrap">@row.VendorName</td>
+                        <td class="nowrap">@(string.IsNullOrWhiteSpace(row.Product) ? "—" : row.Product)</td>
+                        <td class="title">
+                            <a class="stretched" asp-action="Edit" asp-route-id="@row.Id">@row.Title</a>
+                            <div class="sub-line mono">@row.Slug</div>
+                        </td>
+                        <td class="nowrap mono">@(string.IsNullOrWhiteSpace(row.DurationLabel) ? "—" : row.DurationLabel)</td>
+                        <td class="nowrap">
+                            <span class="pill pill-@LessonStatusText.Css(row.Status)">@LessonStatusText.Label(row.Status)</span>
+                            @if (row.ClaimLapsed && row.Status == LessonStatus.Generating)
+                            {
+                                <span class="chip warn" title="The generator stopped responding. It can be put back in the queue.">Stalled</span>
+                            }
+                            @if (!row.HasContent && row.Status != LessonStatus.Draft)
+                            {
+                                <span class="chip">No content</span>
+                            }
+                        </td>
+                        <td class="nowrap mono">@(row.PublishDate is { } d ? d.ToString("d MMM yyyy") : "—")</td>
+                        <td class="nowrap mono">@(row.UpdatedAt is { } u ? u.ToString("d MMM, HH:mm") : "—")</td>
+                        <td class="actions nowrap">
+                            <a class="btn btn-small btn-quiet" asp-action="Edit" asp-route-id="@row.Id">Edit</a>
+                            @if (row.Status == LessonStatus.Draft)
+                            {
+                                <form method="post" asp-action="Delete" asp-route-id="@row.Id" class="inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-small btn-danger"
+                                            data-confirm="Delete the draft &quot;@row.Title&quot;? This cannot be undone.">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.Page.Pages > 1)
+        {
+            <nav class="pager" aria-label="Pages">
+                @if (Model.Page.Page > 1)
+                {
+                    <a class="btn btn-small btn-quiet" asp-action="Index"
+                       asp-all-route-data="@f.ToQuery(Model.Page.Page - 1)">Previous</a>
+                }
+                <span class="count">Page @Model.Page.Page of @Model.Page.Pages · @Model.Page.Total.ToString("N0") lessons</span>
+                @if (Model.Page.Page < Model.Page.Pages)
+                {
+                    <a class="btn btn-small btn-quiet" asp-action="Index"
+                       asp-all-route-data="@f.ToQuery(Model.Page.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+</section>
+
+<script>
+    // One confirmation path for every destructive button on the page.
+    document.querySelectorAll('[data-confirm]').forEach(function (b) {
+        b.addEventListener('click', function (e) {
+            if (!window.confirm(b.getAttribute('data-confirm'))) e.preventDefault();
+        });
+    });
+</script>

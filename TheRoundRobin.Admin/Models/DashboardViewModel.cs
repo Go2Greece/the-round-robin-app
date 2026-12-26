@@ -15,9 +15,9 @@ public class DashboardViewModel
 
     // ---- the filtered schedule, from the API --------------------------------------
     public InsightPage Schedule { get; set; } = new();
-    public ScheduleFilter Filter { get; set; } = new();
+    public InsightFilter Filter { get; set; } = new();
     public List<Vendor> Vendors { get; set; } = [];
-    public List<LessonStatusOption> Statuses { get; set; } = [];
+    public List<StatusOption> Statuses { get; set; } = [];
 
     /// <summary>Set when the API could not be reached, so the panel can say so.</summary>
     public string? ScheduleError { get; set; }

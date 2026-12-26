@@ -8,4 +8,28 @@
     <UserSecretsId>eu-approxee-theroundrobin-admin</UserSecretsId>
   </PropertyGroup>
 
+  <!--
+    The lesson preview plays the real thing: the same renderer, player and stylesheet the Android
+    app runs, copied here at build time from TheRoundRobin/Resources/Raw.
+
+    Copied rather than duplicated on purpose. The MAUI project is the single source of truth; these
+    files are build output and are git-ignored, so the preview cannot drift from the app. Change a
+    template in the MAUI project and the next build of the Admin picks it up.
+  -->
+  <ItemGroup>
+    <RendererSource Include="..\TheRoundRobin\Resources\Raw\js\core.js" />
+    <RendererSource Include="..\TheRoundRobin\Resources\Raw\js\templates\*.js" />
+    <RendererStyle Include="..\TheRoundRobin\Resources\Raw\css\app.css" />
+    <RendererFont Include="..\TheRoundRobin\Resources\Raw\fonts\*" />
+  </ItemGroup>
+
+  <Target Name="CopyRenderer" BeforeTargets="BeforeBuild">
+    <Copy SourceFiles="@(RendererSource)" DestinationFolder="wwwroot\preview\app\js" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(RendererStyle)" DestinationFolder="wwwroot\preview\app\css" SkipUnchangedFiles="true" />
+    <!-- app.css asks for ../fonts, so the fonts come too or the preview falls back to system type. -->
+    <Copy SourceFiles="@(RendererFont)" DestinationFolder="wwwroot\preview\app\fonts" SkipUnchangedFiles="true" />
+    <Warning Condition="!Exists('..\TheRoundRobin\Resources\Raw\js\core.js')"
+             Text="The MAUI app's renderer was not found, so the lesson preview will not work. Expected it at ..\TheRoundRobin\Resources\Raw." />
+  </Target>
+
 </Project>

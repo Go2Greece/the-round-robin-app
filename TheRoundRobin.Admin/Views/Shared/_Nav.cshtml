@@ -1,13 +1,13 @@
 @{
     // The one place the sidebar is defined. Every admin page shares it.
-    // Only Dashboard has a page behind it so far; the rest are placeholders.
+    // Content Schedule, Subscribers and Settings are still placeholders.
     var current = ViewData["Nav"] as string ?? "Dashboard";
 
     (string Name, string Href, string Icon)[] items =
     [
         ("Dashboard",        Url.Action("Index", "Home") ?? "/", "grid"),
         ("Vendors",          Url.Action("Index", "Vendors") ?? "/admin/vendors", "tag"),
-        ("Lessons",          "#", "book"),
+        ("Lessons",          Url.Action("Index", "Lessons") ?? "/admin/lessons", "book"),
         ("Content Schedule", "#", "calendar"),
         ("Alerts & News",    Url.Action("Index", "Alerts") ?? "/admin/alerts", "bell"),
         ("Subscribers",      "#", "people"),

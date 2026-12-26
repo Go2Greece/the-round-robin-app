@@ -12,7 +12,7 @@ public class HomeController(
     /// scheduled-content panel reads real, filtered data from the API.
     /// </summary>
     // GET / ?vendor=&date=&status=
-    public async Task<IActionResult> Index([FromQuery] ScheduleFilter filter, CancellationToken ct)
+    public async Task<IActionResult> Index([FromQuery] InsightFilter filter, CancellationToken ct)
     {
         var model = MockDashboard.Build();
         model.Filter = filter;

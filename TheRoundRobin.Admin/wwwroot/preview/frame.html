@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson preview</title>
+
+<!--
+  The lesson preview, in an iframe on purpose.
+
+  It loads the Android app's own stylesheet, player and templates, unaltered and copied at build
+  time from the MAUI project. The iframe keeps the two stylesheets apart: app.css styles bare
+  elements and generic classes, and letting it into the administration page would repaint half
+  of it. Inside here it is the only stylesheet, so what is drawn is what the app draws.
+
+  The parent posts { template, content, body, further, title, meta } and this mounts it. Nothing
+  is fetched and nothing is saved, so unsaved JSON can be previewed freely.
+-->
+
+<link rel="stylesheet" href="app/css/app.css">
+<style>
+  /* Only what the app's own page shell would otherwise provide. */
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { font-family: var(--sans, "Fira Sans", system-ui, sans-serif); color: var(--ink, #252959); }
+  .wrap { padding: 14px 16px 20px; max-width: 420px; margin: 0 auto; }
+  .ins-meta { display: flex; justify-content: space-between; font-size: 11px;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--body, #6b7391); }
+  .ins-meta .vendor { color: var(--accent, #C8401A); font-weight: 600; }
+  h1 { font-size: 21px; line-height: 27px; margin: 6px 0 2px; }
+  p.body { font-size: 14.5px; line-height: 22px; margin: 14px 0 0; }
+  p.body code { font-family: var(--mono, "Fira Mono", monospace); font-size: 13px;
+    background: var(--band, #f3f4fb); padding: 1px 4px; border-radius: 4px; }
+  .further { display: inline-block; margin-top: 16px; font-size: 13.5px;
+    color: var(--accent, #C8401A); text-decoration: none; font-weight: 500; }
+  .nothing { padding: 40px 10px; text-align: center; color: var(--body, #6b7391);
+    font-size: 13.5px; line-height: 20px; }
+  .broke { margin: 12px 0 0; padding: 11px 13px; border-radius: 8px; font-size: 12.5px;
+    line-height: 18px; background: #fdecea; color: #a81d1d; border: 1px solid #f3c2bc; }
+  .broke b { display: block; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+
+<script src="app/js/core.js"></script>
+<script src="app/js/connection-flow.js"></script>
+<script src="app/js/worked-table.js"></script>
+<script>
+(function () {
+  'use strict';
+  var wrap = document.getElementById('wrap');
+  var teardown = null;
+
+  function clear() {
+    if (teardown) { try { teardown(); } catch (e) { /* a half-mounted template */ } teardown = null; }
+    wrap.textContent = '';
+  }
+
+  function note(text, detail) {
+    clear();
+    var d = document.createElement('div');
+    d.className = detail ? 'broke' : 'nothing';
+    if (detail) { var b = document.createElement('b'); b.textContent = text; d.appendChild(b); d.appendChild(document.createTextNode(detail)); }
+    else d.textContent = text;
+    wrap.appendChild(d);
+  }
+
+  function tell(kind, extra) {
+    parent.postMessage(Object.assign({ rrPreview: kind }, extra || {}), '*');
+  }
+
+  function show(msg) {
+    clear();
+    var RR = window.RR;
+
+    if (!msg.template) { note('Choose an animation template to see a preview.'); tell('idle'); return; }
+    if (!RR.templates[msg.template]) {
+      note('No renderer for "' + msg.template + '".',
+           'The administration site carries the same templates as the app; this one is not among them.');
+      tell('error', { message: 'Unknown template.' });
+      return;
+    }
+    if (!msg.content) { note('There is no animation content yet.'); tell('idle'); return; }
+
+    // --- the heading, as the app lays it out ---
+    var meta = document.createElement('div');
+    meta.className = 'ins-meta';
+    var left = document.createElement('div');
+    var vendor = document.createElement('span');
+    vendor.className = 'vendor';
+    vendor.textContent = (msg.meta && msg.meta.vendor) || '';
+    left.appendChild(vendor);
+    if (msg.meta && msg.meta.product) left.appendChild(document.createTextNode(' \u00b7 ' + msg.meta.product));
+    var right = document.createElement('div');
+    right.textContent = (msg.meta && msg.meta.duration) || '';
+    meta.appendChild(left); meta.appendChild(right);
+    wrap.appendChild(meta);
+
+    var h1 = document.createElement('h1');
+    h1.textContent = msg.title || 'Untitled lesson';
+    wrap.appendChild(h1);
+
+    // --- the animation ---
+    var viz = document.createElement('div');
+    viz.className = 'viz';
+    var frame = document.createElement('div');
+    frame.className = 'stage-frame';
+    var playerHost = document.createElement('div');
+    viz.appendChild(frame); viz.appendChild(playerHost);
+    wrap.appendChild(viz);
+
+    var tpl, player;
+    try {
+      tpl = RR.templates[msg.template].mount(frame, msg.content);
+    } catch (e) {
+      note('The renderer could not draw this content.',
+           (e && e.message ? e.message : String(e)) +
+           ' \u2014 run Validate on the Animation tab to see which field is at fault.');
+      tell('error', { message: e && e.message ? e.message : String(e) });
+      return;
+    }
+
+    try {
+      var lastSent = -1;
+      player = new RR.Player({
+        duration: tpl.duration,
+        onTime: function (t) {
+          tpl.render(t);
+          // The parent's clock and slider follow the player. Only on a change of whole
+          // tenth, so a 60fps animation does not post 60 messages a second.
+          var tenth = Math.round(t * 10);
+          // No reference to `player` here: RR.Player paints once from its own constructor,
+          // before the variable is assigned.
+          if (tenth !== lastSent) { lastSent = tenth; tell('time', { t: t }); }
+        },
+        onCaptions: tpl.setCaptions,
+        autoplay: false,
+        muted: true
+      });
+      playerHost.appendChild(player.el);
+    } catch (e) {
+      tell('error', { message: 'The player would not start: ' + (e.message || e) });
+      return;
+    }
+
+    // --- the teaching text, exactly as the app renders it ---
+    (msg.body || []).forEach(function (text) {
+      if (!text) return;
+      var p = document.createElement('p');
+      p.className = 'body';
+      p.innerHTML = RR.rich(text);   // RR.rich escapes, then marks `code`
+      wrap.appendChild(p);
+    });
+
+    if (msg.further && msg.further.url) {
+      var a = document.createElement('a');
+      a.className = 'further';
+      a.href = msg.further.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Further reading: ' + (msg.further.label || msg.further.url);
+      wrap.appendChild(a);
+    }
+
+    teardown = function () {
+      try { player.destroy(); } catch (e) { /* already gone */ }
+      try { tpl.destroy(); } catch (e) { /* already gone */ }
+    };
+
+    tell('ready', { duration: tpl.duration });
+
+    // The parent drives play, pause, restart and seeking from its own controls.
+    window.rrPlayer = player;
+  }
+
+  window.addEventListener('message', function (e) {
+    var msg = e.data;
+    if (!msg || msg.rrCommand === undefined) {
+      if (msg && msg.rrShow) show(msg.rrShow);
+      return;
+    }
+    var p = window.rrPlayer;
+    if (!p) return;
+    if (msg.rrCommand === 'play') { p.playing = true; p.last = null; p.paint(); }
+    if (msg.rrCommand === 'pause') { p.playing = false; p.paint(); }
+    if (msg.rrCommand === 'restart') { p.t = 0; p.playing = true; p.last = null; p.paint(); }
+    if (msg.rrCommand === 'seek') { p.t = Math.max(0, Math.min(p.duration, msg.to)); p.paint(); }
+  });
+
+  note('Loading the preview\u2026');
+  tell('loaded');
+})();
+</script>
+</body>
+</html>
