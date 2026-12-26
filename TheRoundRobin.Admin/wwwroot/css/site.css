@@ -242,10 +242,26 @@ input[readonly]:focus{outline:0;border-color:var(--hair);box-shadow:none}
 /* ---- Alerts & news ----------------------------------------------------- */
 .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px;
   padding:14px 16px;background:var(--card);border:1px solid var(--hair);border-radius:12px}
-.filters input[type=search]{flex:1 1 260px;min-width:200px;padding:9px 12px;border:1px solid var(--hair);
-  border-radius:9px;font:inherit;font-size:14px;color:var(--ink);background:var(--card)}
-.filters select{padding:9px 10px;border:1px solid var(--hair);border-radius:9px;font:inherit;
-  font-size:14px;color:var(--ink);background:var(--card)}
+/* Every control in a filter bar, named together.
+
+   This used to list input[type=search] and select only, so the Lessons page's date input matched
+   nothing and rendered at browser defaults: 21px tall against a 39px dropdown, monospace, a 2px
+   grey border and square corners. Listing the types explicitly is what let that happen, so the
+   base rule is now .filters select and .filters input, and a control type added later inherits
+   the bar's look instead of falling through the gap. */
+.filters select,
+.filters input{height:42px;padding:0 12px;border:1px solid var(--hair);border-radius:9px;
+  font:inherit;font-size:14px;line-height:1.2;color:var(--ink);background:var(--card);
+  box-sizing:border-box;vertical-align:middle;margin:0}
+.filters input[type=search]{flex:1 1 260px;min-width:200px}
+/* Room for the arrow, which a select draws inside its own box. */
+.filters select{padding-right:30px}
+/* appearance is left alone on the date input on purpose: that is what draws the calendar icon
+   and the native picker. Only the box around it is styled. */
+.filters input[type=date]{min-width:170px}
+/* The buttons belong to the bar too: 39px beside a 42px input reads as a mistake. */
+.filters .btn,.filters button{height:42px;display:inline-flex;align-items:center;
+  box-sizing:border-box;margin:0}
 .filters input:focus,.filters select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
 .btn-small{padding:8px 14px;font-size:14px}
 
@@ -353,7 +369,9 @@ dialog.ask.wide{max-width:560px;width:92vw}
 
 /* ---- Dashboard: schedule filter and its counters ----------------------- */
 .filters.tight{margin:0 18px 14px;padding:11px 13px;gap:8px}
-.filters.tight select,.filters.tight input[type=date]{padding:8px 10px;font-size:13.5px;
+.filters.tight .btn,.filters.tight button{height:38px;display:inline-flex;align-items:center;
+  box-sizing:border-box;margin:0}
+.filters.tight select,.filters.tight input{height:38px;padding:0 11px;font-size:13.5px;
   border:1px solid var(--hair);border-radius:8px;font-family:inherit;color:var(--ink);background:var(--card)}
 .filters.tight input[type=date]:focus,.filters.tight select:focus{outline:2px solid var(--blue);
   outline-offset:1px;border-color:transparent}
