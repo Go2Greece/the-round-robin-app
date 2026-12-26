@@ -120,8 +120,19 @@ public static class LessonWorkflow
     /// absent by design: holding the ContentGeneration key must never be enough to reach
     /// subscribers.
     /// </summary>
+    /// <summary>
+    /// Everything a generation credential may do, and it is a short list by design.
+    /// <para>
+    /// Draft to Pending is here because a generator may now write its own brief and put it in the
+    /// queue. That is upstream of review and reaches nobody: the lesson still has to be claimed,
+    /// generated, reviewed by a person and approved by a person before a subscriber sees it. The
+    /// line that matters is unmoved, and there is still no entry from which a generator reaches
+    /// Approved, Scheduled, Published or Withdrawn.
+    /// </para>
+    /// </summary>
     private static readonly Dictionary<LessonStatus, LessonStatus[]> ByGenerator = new()
     {
+        [LessonStatus.Draft] = [LessonStatus.Pending],
         [LessonStatus.Pending] = [LessonStatus.Generating],
         [LessonStatus.Generating] = [LessonStatus.AwaitingReview, LessonStatus.Failed]
     };

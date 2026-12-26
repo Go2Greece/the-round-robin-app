@@ -11,9 +11,10 @@ enforces applies here too and cannot be sidestepped.
 
 | Can | Cannot |
 |---|---|
-| List vendors, templates and the queue | Publish, approve or schedule a lesson |
+| Write a brief and queue it | Publish, approve or schedule a lesson |
+| List vendors, templates and the queue | Decide when a lesson goes out |
 | Read a brief, including private instructions | Delete anything |
-| Claim a lesson, atomically | Create a lesson from nothing |
+| Claim a lesson, atomically | Review its own work |
 | Validate and submit generated content | Touch users, subscriptions or payments |
 | Report a generation failure | Change administrator credentials |
 
@@ -26,6 +27,7 @@ generator's lesson past Awaiting Review.
 
 | Tool | What it does |
 |---|---|
+| `create_insight` | Writes a new brief and queues it. Start lessons from nothing, one call each. |
 | `list_vendors` | The vendors a lesson can be written for. |
 | `list_pending_insights` | Lessons waiting to be generated. |
 | `list_revision_requests` | Lessons sent back for correction, with what to fix. |

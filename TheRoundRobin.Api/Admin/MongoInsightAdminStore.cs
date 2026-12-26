@@ -240,7 +240,8 @@ public sealed class MongoInsightAdminStore(
     // ===============================================================================
 
     public async Task<InsightWriteResult> MoveAsync(
-        string id, LessonStatus to, InsightActionRequest request, CancellationToken ct)
+        string id, LessonStatus to, InsightActionRequest request, CancellationToken ct,
+        Actor actor = Actor.Administrator)
     {
         var doc = await FindAsync(id, ct);
         if (doc is null) return NotFound();
@@ -249,7 +250,7 @@ public sealed class MongoInsightAdminStore(
         if (conflict is not null) return conflict;
 
         var from = doc.State;
-        if (!LessonWorkflow.CanMove(from, to, Actor.Administrator))
+        if (!LessonWorkflow.CanMove(from, to, actor))
             return InsightWriteResult.Fail(InsightWriteStatus.TransitionNotAllowed,
                 LessonWorkflow.Explain(from, to, Actor.Administrator));
 
@@ -586,7 +587,6 @@ public sealed class MongoInsightAdminStore(
             .Set(x => x.DurationLabel, doc.DurationLabel)
             .Set(x => x.MinAppVersion, doc.MinAppVersion)
             .Set(x => x.Template, doc.Template)
-            .Set(x => x.Content, doc.Content)
             .Set(x => x.Body, doc.Body)
             .Set(x => x.Further, doc.Further)
             .Set(x => x.CreatedAt, doc.CreatedAt ?? doc.UpdatedAt)
@@ -597,6 +597,15 @@ public sealed class MongoInsightAdminStore(
             .Set(x => x.ClaimedBy, doc.ClaimedBy)
             .Set(x => x.ClaimedAt, doc.ClaimedAt)
             .Set(x => x.ClaimExpiresAt, doc.ClaimExpiresAt);
+
+        // content is set or removed, never set to null. $set of a null BsonDocument stores the
+        // driver's own { _csharpnull: true } sentinel, which is neither absent nor BSON null: it
+        // passes an Exists check, reaches the app as an object the renderer cannot read, and is
+        // plain junk in the database. A lesson with no animation yet simply has no content field,
+        // which is what a brief waiting to be generated looks like.
+        update = doc.Content is null
+            ? update.Unset(x => x.Content)
+            : update.Set(x => x.Content, doc.Content);
 
         try
         {

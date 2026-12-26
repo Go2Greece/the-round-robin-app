@@ -365,3 +365,77 @@ public sealed class InsightWriteResult
         Problems = [.. problems]
     };
 }
+
+/// <summary>
+/// What a generation credential may send when writing a brief of its own.
+/// <para>
+/// Deliberately narrower than <see cref="InsightRequest"/>: there is no publishDate, no body, no
+/// content and no version. A generator describes the lesson it intends to write; it does not get
+/// to decide when a lesson goes out, and it fills in the content later through the claim and
+/// submit path like any other job, so the same template validation applies.
+/// </para>
+/// </summary>
+public sealed class NewBriefRequest : IValidatableObject
+{
+    [Required(ErrorMessage = "Name the vendor this lesson is for.")]
+    [StringLength(40)]
+    public string Vendor { get; set; } = "";
+
+    [Required(ErrorMessage = "Give the lesson a title.")]
+    [StringLength(160)]
+    public string Title { get; set; } = "";
+
+    [StringLength(80)]
+    public string? Product { get; set; }
+
+    [StringLength(80)]
+    [RegularExpression("^[a-z0-9]+(-[a-z0-9]+)*$",
+        ErrorMessage = "A slug is lower-case letters, digits and single hyphens, e.g. f5-oneconnect.")]
+    public string? Slug { get; set; }
+
+    [StringLength(600)]
+    public string? PublicDescription { get; set; }
+
+    [StringLength(12000)]
+    public string? PrivateInstructions { get; set; }
+
+    [Range(10, 600, ErrorMessage = "A lesson runs between 10 and 600 seconds.")]
+    public int? DurationSeconds { get; set; }
+
+    [StringLength(60)]
+    public string? Template { get; set; }
+
+    [Range(1, 1000)]
+    public int? MinAppVersion { get; set; }
+
+    /// <summary>
+    /// True puts the brief straight in the generation queue, which is the usual case: a brief
+    /// written in order to be generated. False leaves it in Draft for a person to look at first.
+    /// </summary>
+    public bool Queue { get; set; } = true;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _)
+    {
+        // Queuing means "ready to generate", and generation cannot start without knowing which
+        // template to write for. Caught here so the brief is refused whole rather than created
+        // and then stuck.
+        if (Queue && string.IsNullOrWhiteSpace(Template))
+            yield return new(
+                "Name the animation template before queuing this brief, or send queue: false to leave it as a draft.",
+                [nameof(Template)]);
+    }
+
+    /// <summary>The wider request the store takes, with the fields a generator may not set left unset.</summary>
+    public InsightRequest ToInsightRequest() => new()
+    {
+        Vendor = Vendor,
+        Title = Title,
+        Product = Product,
+        Slug = Slug,
+        PublicDescription = PublicDescription,
+        PrivateInstructions = PrivateInstructions,
+        DurationSeconds = DurationSeconds,
+        Template = Template,
+        MinAppVersion = MinAppVersion
+    };
+}

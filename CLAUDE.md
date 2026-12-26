@@ -83,6 +83,16 @@ without asking. Treat unresolved decisions as unresolved.
 - **Claude may never approve, schedule or publish.** Enforced three times over: the MCP server
   offers no such tool, the ContentGeneration key is refused by every `/api/admin` route, and the
   state machine refuses the move whatever the routing. Treat all three as load-bearing.
+- **Claude may write a brief and queue it.** `POST /api/content/insights` and the `create_insight`
+  tool, so lessons can be started from nothing rather than typed into the Admin first. The
+  generator's transitions gained Draft to Pending and nothing else. The brief DTO is deliberately
+  narrower than the administrator's: no publication date, no body, no content, no version, so a
+  generator describes a lesson and fills it in through the usual claim and submit path, under the
+  same template validation. Review and publication stay with a person.
+- **A lesson with no animation has no `content` field.** Not BSON null, and above all not the C#
+  driver's `{ _csharpnull: true }`, which a `$set` of a null `BsonDocument` writes. That sentinel
+  passes an `Exists` check and reaches the app as an object the renderer cannot read, so the
+  update builder unsets `content` instead of setting it to null.
 - **Claiming is atomic.** `FindOneAndUpdate` matches on the lesson still being Pending, so of two
   generators racing exactly one wins. A claim carries `claimedBy`, `claimedAt` and
   `claimExpiresAt`; a job still Generating past its expiry goes back to Pending, on demand via
@@ -165,9 +175,15 @@ approves, schedules, withdraws or deletes.
 
 ## The MCP server
 
-Eleven tools: `list_vendors`, `list_pending_insights`, `list_revision_requests`, `get_insight`,
-`claim_insight`, `list_templates`, `get_template_schema`, `get_example_insight`,
-`validate_content`, `submit_insight`, `report_failure`.
+Twelve tools: `create_insight`, `list_vendors`, `list_pending_insights`,
+`list_revision_requests`, `get_insight`, `claim_insight`, `list_templates`,
+`get_template_schema`, `get_example_insight`, `validate_content`, `submit_insight`,
+`report_failure`.
+
+`create_insight` is the point of the server: a brief in, a finished lesson awaiting review out,
+without anything being typed into the Admin first. Call it once per lesson to start a batch, for
+example ten on one vendor. It writes the lesson as Draft and queues it (Pending), and that is as
+far as it goes.
 
 It reaches the API over HTTP and never opens a database connection, so the state machine, the
 atomic claim and template validation all still apply. Configuration is two environment variables,

@@ -18,7 +18,12 @@ public interface IInsightAdminStore
     /// Any administrator-driven move: submit, approve, request changes, schedule, publish,
     /// withdraw, retry. The state machine decides whether it is allowed.
     /// </summary>
-    Task<InsightWriteResult> MoveAsync(string id, LessonStatus to, InsightActionRequest request, CancellationToken ct);
+    /// <summary>
+    /// Moves a lesson, as <paramref name="actor"/>. The actor decides which moves are legal, so a
+    /// generation credential cannot reach a status an administrator alone may set.
+    /// </summary>
+    Task<InsightWriteResult> MoveAsync(string id, LessonStatus to, InsightActionRequest request,
+        CancellationToken ct, Actor actor = Actor.Administrator);
 
     // ---- the content-generation surface ------------------------------------------------
     Task<List<GenerationBrief>> QueueAsync(LessonStatus status, int limit, CancellationToken ct);

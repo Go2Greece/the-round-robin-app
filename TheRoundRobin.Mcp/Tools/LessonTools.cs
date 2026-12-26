@@ -8,8 +8,11 @@ namespace TheRoundRobin.Mcp.Tools;
 /// Everything a model can do with The Round Robin's lesson queue.
 ///
 /// <para>
-/// There is deliberately no tool for publishing, approving, scheduling, deleting, or anything to
-/// do with users, subscriptions, payments or administrator credentials. The key these tools use
+/// A lesson can be written from nothing with create_insight, which is the point of this server:
+/// a brief in, a finished lesson waiting for review out. That act is bounded. The lesson is
+/// created as a draft and can go no further than pending, and there is deliberately no tool for
+/// publishing, approving, scheduling, deleting, or anything to do with users, subscriptions,
+/// payments or administrator credentials. The key these tools use
 /// could not do those things in any case: the API refuses them for a content-generation key, and
 /// the editorial state machine refuses them again regardless of routing. The furthest a lesson
 /// can be moved from here is Awaiting Review, where a person picks it up.
@@ -22,6 +25,36 @@ public static class LessonTools
     [Description("The vendors a lesson can be written for. Use the slug when creating or filtering.")]
     public static Task<string> ListVendors(RoundRobinApi api, CancellationToken ct) =>
         Call(api.GetAsync("api/content/vendors", ct));
+
+    [McpServerTool(Name = "create_insight")]
+    [Description(
+        "Writes a new lesson brief and, by default, puts it straight in the generation queue so " +
+        "it can be claimed and written. Use this to start lessons from nothing, for example ten " +
+        "on one vendor: call it once per lesson. The lesson is created as a draft and goes no " +
+        "further than pending; a person reviews and publishes it. Check list_vendors for the " +
+        "vendor slug and list_templates for the template before calling.")]
+    public static Task<string> Create(
+        RoundRobinApi api,
+        [Description("The vendor slug, as list_vendors gives it, e.g. \"f5\".")] string vendor,
+        [Description("The lesson title a subscriber will read.")] string title,
+        [Description("The animation template, e.g. \"connection-flow\". Needed unless queue is false.")] string template,
+        [Description("The brief: what the lesson must teach and what the animation should show. This is the single biggest influence on what gets written, so be specific.")] string privateInstructions,
+        [Description("The product or module, e.g. \"LTM\". Optional.")] string? product,
+        [Description("A one-line description subscribers can see. Optional.")] string? publicDescription,
+        [Description("Target length in seconds, 10 to 600. Optional; 60 to 90 is usual.")] int durationSeconds,
+        [Description("False to leave it as a draft for a person to look at instead of queuing it. Default true.")] bool queue,
+        CancellationToken ct) =>
+        Call(api.PostAsync("api/content/insights", new
+        {
+            Vendor = vendor,
+            Title = title,
+            Template = template,
+            PrivateInstructions = privateInstructions,
+            Product = product,
+            PublicDescription = publicDescription,
+            DurationSeconds = durationSeconds <= 0 ? (int?)null : durationSeconds,
+            Queue = queue
+        }, ct));
 
     [McpServerTool(Name = "list_pending_insights")]
     [Description(

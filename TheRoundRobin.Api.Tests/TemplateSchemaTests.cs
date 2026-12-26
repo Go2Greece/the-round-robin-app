@@ -25,9 +25,14 @@ public class TemplateSchemaTests
     [Fact]
     public void Every_existing_lesson_passes_its_own_template()
     {
-        // Not the zz- fixtures other test classes create and remove while this runs.
+        // Only lessons that have content. A brief waiting to be generated has none yet, which is
+        // a normal state now that a brief can be written before anything is drawn for it, and the
+        // zz- fixtures other test classes create and remove while this runs are excluded too.
         var docs = Insights()
-            .Find(Builders<BsonDocument>.Filter.Not(Builders<BsonDocument>.Filter.Regex("slug", "^zz-")))
+            .Find(Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Not(Builders<BsonDocument>.Filter.Regex("slug", "^zz-")),
+                Builders<BsonDocument>.Filter.Exists("content"),
+                Builders<BsonDocument>.Filter.Ne("content", BsonNull.Value)))
             .ToList();
         Assert.NotEmpty(docs);
 

@@ -117,4 +117,23 @@ public class EditorialWorkflowTests
         Assert.Contains("Published", message);
         Assert.Contains("Pending", message);
     }
+
+    [Fact]
+    public void A_generator_may_write_a_brief_and_queue_it_but_go_no_further()
+    {
+        // The one authoring move it gained, so creating lessons from nothing is possible.
+        Assert.True(LessonWorkflow.CanMove(LessonStatus.Draft, LessonStatus.Pending, Actor.Generator));
+
+        // And nothing beyond it. A brief it wrote itself is still reviewed by a person.
+        LessonStatus[] beyond =
+            [LessonStatus.Approved, LessonStatus.Scheduled, LessonStatus.Published, LessonStatus.Withdrawn];
+
+        foreach (var to in beyond)
+        {
+            Assert.False(LessonWorkflow.CanMove(LessonStatus.Draft, to, Actor.Generator),
+                $"A generator must not move its own draft to {to}.");
+            Assert.False(LessonWorkflow.CanMove(LessonStatus.AwaitingReview, to, Actor.Generator),
+                $"A generator must not move a reviewed lesson to {to}.");
+        }
+    }
 }

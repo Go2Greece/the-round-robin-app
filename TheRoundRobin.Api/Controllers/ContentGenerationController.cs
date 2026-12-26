@@ -136,6 +136,36 @@ public class ContentGenerationController(
     /// get it: the loser is told the claim was lost.
     /// </summary>
     // POST /api/content/insights/{id}/claim
+    /// <summary>
+    /// Writes a new brief and, unless told otherwise, puts it in the generation queue.
+    /// <para>
+    /// This is the one authoring act a generation credential may perform, and it is bounded: the
+    /// lesson is created in Draft and can go no further than Pending. It still has to be claimed,
+    /// generated, reviewed and approved by a person before a subscriber sees it. The narrow
+    /// <see cref="NewBriefRequest"/> is used rather than the administrator's own request DTO, so
+    /// a publication date cannot be set from here at all.
+    /// </para>
+    /// </summary>
+    // POST /api/content/insights
+    [HttpPost("insights")]
+    public async Task<ActionResult<GenerationBrief>> Create([FromBody] NewBriefRequest request, CancellationToken ct)
+    {
+        var created = await store.CreateAsync(request.ToInsightRequest(), ct);
+        if (created.Status is not InsightWriteStatus.Ok) return Failed(created).Result!;
+
+        var id = created.Value!.Id;
+
+        if (!request.Queue)
+            return CreatedAtAction(nameof(Get), new { id }, await store.BriefAsync(id, ct));
+
+        // Draft to Pending, as a generator. The state machine is asked, not bypassed: if that
+        // move were ever taken away this would start refusing rather than quietly still working.
+        var queued = await store.MoveAsync(id, LessonStatus.Pending, new InsightActionRequest(), ct, Actor.Generator);
+        if (queued.Status is not InsightWriteStatus.Ok) return Failed(queued).Result!;
+
+        return CreatedAtAction(nameof(Get), new { id }, await store.BriefAsync(id, ct));
+    }
+
     [HttpPost("insights/{id}/claim")]
     public async Task<ActionResult<InsightDetail>> Claim(string id, [FromBody] ClaimRequest request, CancellationToken ct)
     {
