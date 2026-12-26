@@ -1,0 +1,61 @@
+@model List<LegalDocument>
+@{
+    ViewData["Title"] = "Legal documents";
+    ViewData["Nav"] = "Legal Documents";
+}
+
+<div class="head">
+    <div>
+        <h1>Legal documents</h1>
+        <p class="sub">The terms and privacy policy the app shows. Documents are edited here, never created or deleted.</p>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty">
+        <h2>No legal documents</h2>
+        <p>
+            Nothing is stored in <span class="mono">rr_legal_documents</span>, or the API could not be reached.
+            Documents are not created from here: add them in MongoDB Atlas and they will appear in this list.
+        </p>
+        <p class="mono tiny">Expected shape: slug, title, content, version, effectiveDate, updatedAt</p>
+    </div>
+}
+else
+{
+    <section class="panel">
+        <header class="ph">
+            <h2>All documents</h2>
+            <span class="count">@Model.Count stored</span>
+        </header>
+        <table class="rows">
+            <thead>
+                <tr>
+                    <th scope="col">Document title</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Effective date</th>
+                    <th scope="col">Last updated</th>
+                    <th scope="col" class="right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var doc in Model)
+                {
+                    <tr>
+                        <td class="title">
+                            <a class="rowlink" asp-action="Edit" asp-route-id="@doc.Id">@doc.Title</a>
+                            <div class="sub-line mono">@doc.Slug</div>
+                        </td>
+                        <td class="mono">@(string.IsNullOrWhiteSpace(doc.Version) ? "—" : doc.Version)</td>
+                        <td class="mono nowrap">@(doc.EffectiveDate is { } e ? e.ToString("d MMM yyyy") : "—")</td>
+                        <td class="mono nowrap">@(doc.UpdatedAt is { } u ? u.ToString("d MMM yyyy HH:mm") + " UTC" : "—")</td>
+                        <td class="right actions">
+                            <a class="act" asp-action="Edit" asp-route-id="@doc.Id">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}

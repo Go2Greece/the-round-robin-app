@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<MongoConnection>();
 builder.Services.AddSingleton<IContentStore, MongoContentStore>();
 builder.Services.AddSingleton<IVendorAdminStore, MongoVendorAdminStore>();
+builder.Services.AddSingleton<ILegalDocumentStore, MongoLegalDocumentStore>();
 
 // Keep property names exactly as they are stored in the database.
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.PropertyNamingPolicy = null);

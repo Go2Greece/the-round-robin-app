@@ -43,12 +43,24 @@ without asking. Treat unresolved decisions as unresolved.
   (`Mongo:ConnectionString`). The admin password hash is in Manage User Secrets on
   `TheRoundRobin.Admin` (`AdminAuthentication:PasswordHash`); `appsettings.json` ships it empty.
   Generate one with `dotnet run --project TheRoundRobin.Admin -- hash "<password>"`.
-  Never put a password in the repository or in chat. `Password*.txt` is ignored.
+  The two administration API keys are in Manage User Secrets on both projects: `ApiKeys:ReadOnly` and
+  `ApiKeys:ReadWrite` on the API, the same two values as `AdminApi:ReadOnlyKey` and
+  `AdminApi:ReadWriteKey` on the Admin. Generate each with `openssl rand -hex 32`.
+  Never put a password or a key in the repository or in chat. `Password*.txt` is ignored.
 - **Hosting target.** Cloudflare. The C# API runs in a Cloudflare Container with a small Worker in front.
   Not built yet: no Dockerfile, no Worker.
 - **Language.** C# throughout. (Razor and MAUI have no VB support.)
 - **Header rule.** The app header contains only the back control where needed, the robin, the wordmark and
   the bell. Page titles go on a small centred line below it.
+- **Administration API keys.** The admin endpoints under `/api/admin/` sit behind an `X-API-Key`
+  header: a ReadOnly key for GET, a ReadWrite key for writes. The mobile endpoints are unchanged and
+  still need no key. The Admin site holds the keys server-side and calls the API over `HttpClient`;
+  no key ever reaches the browser.
+- **Legal document content is one string, not HTML.** *Provisional, needs Graham's nod.* A line
+  starting `## ` is a section heading, a blank line separates paragraphs. That maps onto the
+  `sections`/`paragraphs` shape `Resources/Raw/data/legal.js` already uses, and means no HTML is
+  stored or trusted anywhere. Nothing converts between the two yet: `remote.js` does not fetch legal
+  documents, so the app still reads the bundled file.
 - **Settings added on request.** Narration (drives a speaker button on the player; no audio exists yet) and
   Sticky diagram (pins the diagram and controls while the text scrolls; default off).
 - **Pricing in use (provisional).** EUR 9 a month including 3 vendors, EUR 2 per extra vendor, 3-day free trial,
@@ -58,8 +70,12 @@ without asking. Treat unresolved decisions as unresolved.
 
 - The app runs on the Pixel 7 API 36 emulator. If it opens and closes at once, cold boot the emulator.
 - The API has run against Atlas and returned OneConnect.
-- Not yet confirmed: the app reading from the API on the emulator, the status-bar padding fix in
-  `MainPage.cs`, and whether `TheRoundRobin.Api.Tests` compiles and passes.
+- `TheRoundRobin.Api.Tests` compiles and all 20 pass (run against a local MongoDB, not Atlas).
+- Not yet confirmed: the app reading from the API on the emulator, and the status-bar padding fix in
+  `MainPage.cs`.
+- The Admin has two working modules, both over the API and never straight to Mongo: Vendors (full
+  CRUD) and Legal Documents (read and update only). Everything else in the sidebar is still a stub,
+  and the dashboard figures are still mock.
 - `android:usesCleartextTraffic="true"` is on so the emulator can call the local API over HTTP.
   Turn it off once the API is on HTTPS.
 

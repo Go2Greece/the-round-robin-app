@@ -1,0 +1,164 @@
+@model LegalDocumentForm
+@{
+    ViewData["Title"] = "Edit " + Model.Title;
+    ViewData["Nav"] = "Legal Documents";
+}
+
+<div class="head">
+    <div>
+        <a class="back" asp-action="Index">&larr; Back to legal documents</a>
+        <h1>Edit document</h1>
+        <p class="sub">Changes take effect in the app as soon as they are saved.</p>
+    </div>
+</div>
+
+<section class="panel form wide">
+    <form method="post" asp-action="Edit" asp-route-id="@Model.Id" id="legal-form">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly" class="bad" role="alert"></div>
+
+        <div class="two">
+            <div class="field">
+                <label asp-for="Title"></label>
+                <input asp-for="Title" autocomplete="off">
+                <span asp-validation-for="Title" class="bad small"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Slug"></label>
+                <input value="@Model.Slug" class="mono" readonly aria-readonly="true">
+                <span class="help">The app looks a document up by its slug, so it cannot change.</span>
+            </div>
+        </div>
+
+        <div class="two">
+            <div class="field">
+                <label asp-for="Version"></label>
+                <input asp-for="Version" class="mono" autocomplete="off">
+                <span asp-validation-for="Version" class="bad small"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="EffectiveDate"></label>
+                <input asp-for="EffectiveDate" type="date" value="@(Model.EffectiveDate?.ToString("yyyy-MM-dd"))">
+                <span asp-validation-for="EffectiveDate" class="bad small"></span>
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="editor-head">
+                <label asp-for="Content"></label>
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab on" role="tab" aria-selected="true" data-pane="write">Write</button>
+                    <button type="button" class="tab" role="tab" aria-selected="false" data-pane="preview">Preview</button>
+                </div>
+            </div>
+
+            <div id="pane-write">
+                <textarea asp-for="Content" class="editor" spellcheck="true" rows="26"></textarea>
+                <span class="help">
+                    A line beginning <span class="mono">##</span> is a section heading. Leave a blank line between
+                    paragraphs. Plain text only: the app renders headings and paragraphs itself, and never HTML.
+                </span>
+            </div>
+
+            <div id="pane-preview" class="preview" hidden aria-live="polite"></div>
+            <span asp-validation-for="Content" class="bad small"></span>
+        </div>
+
+        <div class="readonly">
+            <div><span class="k">MongoDB id</span><span class="v mono small">@Model.Id</span></div>
+            <div><span class="k">Last updated</span><span class="v mono">@(Model.UpdatedAt is { } u ? u.ToString("d MMM yyyy HH:mm") + " UTC" : "—")</span></div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn" id="save">Save changes</button>
+            <a class="btn btn-quiet" asp-action="Index" id="cancel">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var form = document.getElementById('legal-form');
+            var area = document.getElementById('Content');
+            var write = document.getElementById('pane-write');
+            var preview = document.getElementById('pane-preview');
+            if (!form || !area) return;
+
+            /* The preview is built from escaped text, exactly as the app builds it: a "## " line
+               becomes a heading, a blank line separates paragraphs. No HTML is ever interpreted. */
+            function render(text) {
+                preview.textContent = '';
+                var blocks = text.replace(/\r\n/g, '\n').split(/\n{2,}/);
+                var heading = 0;
+                blocks.forEach(function (block) {
+                    block.split('\n').forEach(function (line) {
+                        var trimmed = line.trim();
+                        if (!trimmed) return;
+                        if (trimmed.indexOf('## ') === 0) {
+                            heading++;
+                            var h = document.createElement('h2');
+                            var n = document.createElement('em');
+                            n.textContent = heading + '.';
+                            h.appendChild(n);
+                            h.appendChild(document.createTextNode(' ' + trimmed.slice(3).trim()));
+                            preview.appendChild(h);
+                        } else {
+                            var para = document.createElement('p');
+                            para.textContent = trimmed;
+                            preview.appendChild(para);
+                        }
+                    });
+                });
+                if (!preview.childNodes.length) {
+                    var empty = document.createElement('p');
+                    empty.className = 'muted';
+                    empty.textContent = 'Nothing to preview yet.';
+                    preview.appendChild(empty);
+                }
+            }
+
+            document.querySelectorAll('.tab').forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    var showPreview = tab.dataset.pane === 'preview';
+                    document.querySelectorAll('.tab').forEach(function (t) {
+                        var on = t === tab;
+                        t.classList.toggle('on', on);
+                        t.setAttribute('aria-selected', on ? 'true' : 'false');
+                    });
+                    if (showPreview) render(area.value);
+                    write.hidden = showPreview;
+                    preview.hidden = !showPreview;
+                });
+            });
+
+            /* Warn before leaving with unsaved changes. */
+            var original = area.value;
+            var fields = Array.prototype.slice.call(form.querySelectorAll('input:not([readonly]), textarea'));
+            var startState = fields.map(function (f) { return f.value; }).join('\u0000');
+            var saving = false;
+
+            form.addEventListener('submit', function () { saving = true; });
+
+            window.addEventListener('beforeunload', function (e) {
+                if (saving) return;
+                var now = fields.map(function (f) { return f.value; }).join('\u0000');
+                if (now === startState) return;
+                e.preventDefault();
+                e.returnValue = '';
+            });
+
+            document.getElementById('cancel').addEventListener('click', function (e) {
+                var now = fields.map(function (f) { return f.value; }).join('\u0000');
+                if (now !== startState && !window.confirm('Leave without saving? Your changes will be lost.')) {
+                    e.preventDefault();
+                    return;
+                }
+                saving = true;
+            });
+        })();
+    </script>
+}

@@ -171,7 +171,7 @@ td.title{color:var(--ink);font-weight:500}
 .form{padding:28px 32px 32px;max-width:720px}
 .field{margin-bottom:22px;display:flex;flex-direction:column}
 .field label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.field input[type=text],.field input[type=number]{padding:11px 13px;border:1px solid var(--hair);border-radius:9px;font:inherit;font-size:16px;color:var(--ink);background:var(--card)}
+.field input:not([type=checkbox]){padding:11px 13px;border:1px solid var(--hair);border-radius:9px;font:inherit;font-size:16px;color:var(--ink);background:var(--card)}
 .field input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
 .field input.short{max-width:160px}
 .help{margin-top:6px;font-size:13px;color:var(--muted)}
@@ -206,3 +206,35 @@ td.title{color:var(--ink);font-weight:500}
   .two{grid-template-columns:1fr}
   .detail dl > div{grid-template-columns:1fr;gap:4px}
 }
+
+/* ---- Legal document editor -------------------------------------------- */
+.panel.form.wide{max-width:980px}
+.sub-line{margin-top:3px;font-size:12.5px;color:var(--muted)}
+.tiny{font-size:12.5px}
+.empty .tiny{margin-top:14px;color:var(--muted)}
+
+.editor-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:6px}
+.editor-head label{margin-bottom:0}
+
+.tabs{display:inline-flex;gap:2px;padding:3px;background:var(--band);border:1px solid var(--hair);border-radius:9px}
+.tab{appearance:none;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;
+     color:var(--muted);padding:5px 14px;border-radius:7px;cursor:pointer}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(37,41,89,.12)}
+.tab:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+textarea.editor{width:100%;min-height:460px;resize:vertical;padding:18px 20px;
+  font-family:"Fira Mono",ui-monospace,monospace;font-size:14px;line-height:1.75;
+  color:var(--ink);background:var(--card);border:1px solid var(--hair);border-radius:11px;tab-size:2}
+textarea.editor:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(75,97,233,.14)}
+
+.preview{min-height:460px;padding:26px 32px;background:var(--card);border:1px solid var(--hair);
+  border-radius:11px;overflow-y:auto;max-height:70vh}
+.preview h2{margin:26px 0 10px;font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.preview h2:first-child{margin-top:0}
+.preview h2 em{font-style:normal;color:var(--accent);margin-right:7px}
+.preview p{margin:0 0 12px;font-size:15px;line-height:1.72;color:var(--body);max-width:68ch}
+.preview p.muted{color:var(--muted);font-style:italic}
+
+input[readonly]{background:var(--band);color:var(--muted);cursor:default}
+input[readonly]:focus{outline:0;border-color:var(--hair);box-shadow:none}

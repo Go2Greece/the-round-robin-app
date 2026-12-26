@@ -11,6 +11,7 @@
         ("Content Schedule", "#", "calendar"),
         ("Alerts",           "#", "bell"),
         ("Subscribers",      "#", "people"),
+        ("Legal Documents",  Url.Action("Index", "LegalDocuments") ?? "/admin/legal-documents", "scroll"),
         ("Settings",         "#", "cog"),
     ];
 }
@@ -31,6 +32,7 @@
                             case "calendar": <text><rect x="2.5" y="4" width="15" height="13.5" rx="1.8"/><path d="M2.5 8.3h15M6.5 2.5v3M13.5 2.5v3"/></text>; break;
                             case "bell":     <text><path d="M10 2.5a5 5 0 0 0-5 5v3.2L3.6 13.4h12.8L15 10.7V7.5a5 5 0 0 0-5-5z"/><path d="M8.1 16a2 2 0 0 0 3.8 0"/></text>; break;
                             case "people":   <text><circle cx="8" cy="7" r="2.8"/><path d="M2.6 16.5a5.4 5.4 0 0 1 10.8 0"/><path d="M13.6 4.6a2.8 2.8 0 0 1 0 5.4M15 11.8a4.6 4.6 0 0 1 2.7 4.7"/></text>; break;
+                            case "scroll":   <text><path d="M4 2.8h8.2l3.8 3.8v10.6H4z"/><path d="M12 2.8v3.9h4"/><path d="M6.6 9.4h6.8M6.6 12.4h6.8M6.6 15.2h4"/></text>; break;
                             case "cog":      <text><path d="M2.8 5.8h9.4M15.6 5.8h1.6M2.8 14.2h1.6M7.8 14.2h9.4"/><circle cx="14" cy="5.8" r="2"/><circle cx="6" cy="14.2" r="2"/></text>; break;
                         }
                     </svg>
