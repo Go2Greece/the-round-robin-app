@@ -3,8 +3,18 @@
 The backlog. `CLAUDE.md` records what was decided and what exists; this records what is left and
 what each thing is waiting on. Written 26 December 2026.
 
-Nothing here is urgent. The application builds, 88 tests pass, and every module in the Admin that
-is not listed as a stub works end to end.
+**Everything on this list is version 1.** Graham's call, 26 December 2026: there is no "after
+version 1" pile. The order below is by what each item is waiting on, not by priority.
+
+Three of them gate most of the others and are worth doing early. **Subscriber accounts** block the
+dashboard's subscriber tile, real per-user alert eligibility, per-user saved and read state, the
+job title question and billing. **The Cloudflare deployment** blocks everything being real:
+nothing is hosted, and the app currently talks to a PC. **The privacy policy and terms** block
+listing on Google Play and block collecting email addresses on the website, since there is nothing
+to point a consent notice at.
+
+The application builds, 88 tests pass, and every module in the Admin that is not listed as a stub
+works end to end.
 
 ---
 
