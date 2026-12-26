@@ -1,13 +1,15 @@
 {
   "$schema": "https://modelcontextprotocol.io/schemas/draft/2025-07-09/server.json",
-  "description": "MCP server for authoring The Round Robin content.",
+  "description": "Work through The Round Robin's lesson queue: read briefs, claim lessons, and submit generated animation content for review. Cannot publish or approve.",
   "name": "eu.approxee/the-round-robin",
   "packages": [
     {
       "registryType": "nuget",
       "identifier": "TheRoundRobin.Mcp",
       "version": "0.1.0-alpha",
-      "transport": { "type": "stdio" }
+      "transport": {
+        "type": "stdio"
+      }
     }
   ],
   "repository": {

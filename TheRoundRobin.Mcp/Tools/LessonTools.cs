@@ -1,0 +1,168 @@
+using System.ComponentModel;
+using System.Text.Json.Nodes;
+using ModelContextProtocol.Server;
+
+namespace TheRoundRobin.Mcp.Tools;
+
+/// <summary>
+/// Everything a model can do with The Round Robin's lesson queue.
+///
+/// <para>
+/// There is deliberately no tool for publishing, approving, scheduling, deleting, or anything to
+/// do with users, subscriptions, payments or administrator credentials. The key these tools use
+/// could not do those things in any case: the API refuses them for a content-generation key, and
+/// the editorial state machine refuses them again regardless of routing. The furthest a lesson
+/// can be moved from here is Awaiting Review, where a person picks it up.
+/// </para>
+/// </summary>
+[McpServerToolType]
+public static class LessonTools
+{
+    [McpServerTool(Name = "list_vendors")]
+    [Description("The vendors a lesson can be written for. Use the slug when creating or filtering.")]
+    public static Task<string> ListVendors(RoundRobinApi api, CancellationToken ct) =>
+        Call(api.GetAsync("api/content/vendors", ct));
+
+    [McpServerTool(Name = "list_pending_insights")]
+    [Description(
+        "Lessons waiting to be generated, oldest first. Each carries its brief, including the " +
+        "private instructions. Claim one with claim_insight before working on it.")]
+    public static Task<string> ListPending(
+        RoundRobinApi api,
+        [Description("How many to return. Default 20.")] int limit,
+        CancellationToken ct) =>
+        Call(api.GetAsync($"api/content/pending?limit={Clamp(limit)}", ct));
+
+    [McpServerTool(Name = "list_revision_requests")]
+    [Description(
+        "Lessons a reviewer sent back for correction. Each carries revisionInstructions saying " +
+        "what to put right, and the content that was rejected, so a revision can start from it.")]
+    public static Task<string> ListRevisions(
+        RoundRobinApi api,
+        [Description("How many to return. Default 20.")] int limit,
+        CancellationToken ct) =>
+        Call(api.GetAsync($"api/content/revisions?limit={Clamp(limit)}", ct));
+
+    [McpServerTool(Name = "get_insight")]
+    [Description(
+        "One lesson in full: the brief, the private instructions, any revision instructions, and " +
+        "whatever content was generated before. Read this before generating anything.")]
+    public static Task<string> GetInsight(
+        RoundRobinApi api,
+        [Description("The lesson's id, as listed.")] string insightId,
+        CancellationToken ct) =>
+        Call(api.GetAsync($"api/content/insights/{Uri.EscapeDataString(insightId)}", ct));
+
+    [McpServerTool(Name = "claim_insight")]
+    [Description(
+        "Takes a Pending lesson so no one else works on it. Atomic: if another generator got " +
+        "there first this refuses, and you should move on to the next lesson rather than retry. " +
+        "The claim expires, after which the lesson returns to the queue, so submit within it.")]
+    public static Task<string> Claim(
+        RoundRobinApi api,
+        [Description("The lesson's id.")] string insightId,
+        [Description("Who is claiming it, e.g. \"claude-code\". Must be given again when submitting.")] string claimedBy,
+        [Description("How long to hold it, in minutes. Default 30.")] int minutes,
+        CancellationToken ct) =>
+        Call(api.PostAsync($"api/content/insights/{Uri.EscapeDataString(insightId)}/claim",
+            new { ClaimedBy = claimedBy, Minutes = minutes <= 0 ? 30 : Math.Min(minutes, 240) }, ct));
+
+    [McpServerTool(Name = "list_templates")]
+    [Description("The animation templates a lesson can use, with a line on what each suits.")]
+    public static Task<string> ListTemplates(RoundRobinApi api, CancellationToken ct) =>
+        Call(api.GetAsync("api/content/templates", ct));
+
+    [McpServerTool(Name = "get_template_schema")]
+    [Description(
+        "What a template's animation content must look like: JSON Schema, plus the rules the " +
+        "renderer imposes that a schema cannot express. Read this before writing any content, " +
+        "because content that does not satisfy it is refused on submission.")]
+    public static Task<string> GetTemplateSchema(
+        RoundRobinApi api,
+        [Description("The template name, e.g. \"connection-flow\".")] string template,
+        CancellationToken ct) =>
+        Call(api.GetAsync($"api/content/templates/{Uri.EscapeDataString(template)}/schema", ct));
+
+    [McpServerTool(Name = "get_example_insight")]
+    [Description(
+        "A finished, published lesson using this template, as a worked example. Real content that " +
+        "renders in the app, not a sample that can drift from it. Read one before writing your first.")]
+    public static Task<string> GetExample(
+        RoundRobinApi api,
+        [Description("The template name, e.g. \"connection-flow\".")] string template,
+        CancellationToken ct) =>
+        Call(api.GetAsync($"api/content/templates/{Uri.EscapeDataString(template)}/example", ct));
+
+    [McpServerTool(Name = "validate_content")]
+    [Description(
+        "Checks animation content against a template without submitting it. Use this while " +
+        "drafting: it returns the same problems submission would, so you can fix them first.")]
+    public static Task<string> Validate(
+        RoundRobinApi api,
+        [Description("The template name.")] string template,
+        [Description("The animation content, as a JSON object.")] JsonNode content,
+        CancellationToken ct) =>
+        Call(api.PostAsync("api/content/validate", new { Template = template, Content = content }, ct));
+
+    [McpServerTool(Name = "submit_insight")]
+    [Description(
+        "Hands back a generated lesson. The content is validated against its template first and " +
+        "the whole submission is refused if anything is wrong, so nothing half-finished is stored. " +
+        "Whatever was there before is kept as a revision. The lesson moves to Awaiting Review — " +
+        "never further: a person approves and publishes it.")]
+    public static Task<string> Submit(
+        RoundRobinApi api,
+        [Description("The lesson's id.")] string insightId,
+        [Description("The same name used to claim it.")] string claimedBy,
+        [Description("The template this content is for.")] string template,
+        [Description("The animation content, matching the template's schema.")] JsonNode content,
+        [Description("The teaching paragraphs shown under the animation. At least one, none blank.")] string[] body,
+        [Description("The real length in seconds; should match content.duration.")] int durationSeconds,
+        [Description("Optional further reading label, e.g. \"K7208, Overview of the OneConnect profile\".")] string? furtherLabel,
+        [Description("Optional further reading URL.")] string? furtherUrl,
+        CancellationToken ct) =>
+        Call(api.PostAsync($"api/content/insights/{Uri.EscapeDataString(insightId)}/submit", new
+        {
+            ClaimedBy = claimedBy,
+            Template = template,
+            Content = content,
+            Body = body,
+            DurationSeconds = durationSeconds <= 0 ? (int?)null : durationSeconds,
+            Further = string.IsNullOrWhiteSpace(furtherUrl) ? null
+                : new { Label = furtherLabel ?? furtherUrl, Url = furtherUrl }
+        }, ct));
+
+    [McpServerTool(Name = "report_failure")]
+    [Description(
+        "Records that a lesson could not be generated, and why. Use this rather than leaving a " +
+        "claim to expire: it tells the administrator what happened. Be specific — the explanation " +
+        "is what they will read.")]
+    public static Task<string> ReportFailure(
+        RoundRobinApi api,
+        [Description("The lesson's id.")] string insightId,
+        [Description("The same name used to claim it.")] string claimedBy,
+        [Description("What went wrong, in enough detail for an administrator to act on.")] string error,
+        CancellationToken ct) =>
+        Call(api.PostAsync($"api/content/insights/{Uri.EscapeDataString(insightId)}/fail",
+            new { ClaimedBy = claimedBy, Error = error }, ct));
+
+    // -------------------------------------------------------------------------------
+
+    private static int Clamp(int limit) => limit <= 0 ? 20 : Math.Min(limit, 100);
+
+    /// <summary>
+    /// Returns the API's own words when it refuses, rather than throwing. A refusal is usually
+    /// something the model can act on — claim lost, content invalid — so it belongs in the answer.
+    /// </summary>
+    private static async Task<string> Call(Task<JsonNode?> work)
+    {
+        try
+        {
+            return RoundRobinApi.Render(await work);
+        }
+        catch (RoundRobinApi.ApiException e)
+        {
+            return e.Message;
+        }
+    }
+}

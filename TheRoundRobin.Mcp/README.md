@@ -1,44 +1,124 @@
 # TheRoundRobin.Mcp
 
-An MCP server for authoring The Round Robin content, so a model can create and edit insights
-directly rather than through the public API.
+An MCP server that lets a model work through The Round Robin's lesson queue: see what is waiting,
+read the brief, claim a lesson, learn what an animation template expects, and hand back generated
+content for review.
 
-Empty on purpose: it starts, completes the MCP handshake over stdin and stdout, and advertises no
-tools.
+It talks to the API over HTTP and **never opens a database connection**, so every rule the API
+enforces applies here too and cannot be sidestepped.
 
-## Adding a tool
+## What it can and cannot do
 
-Create `Tools/SomethingTools.cs`:
+| Can | Cannot |
+|---|---|
+| List vendors, templates and the queue | Publish, approve or schedule a lesson |
+| Read a brief, including private instructions | Delete anything |
+| Claim a lesson, atomically | Create a lesson from nothing |
+| Validate and submit generated content | Touch users, subscriptions or payments |
+| Report a generation failure | Change administrator credentials |
 
-```csharp
-using System.ComponentModel;
-using ModelContextProtocol.Server;
+The furthest a lesson can be moved from here is **Awaiting Review**. A person approves and
+publishes it. This is enforced three times over: there is no such tool, the content-generation key
+is refused by every `/api/admin` route, and the editorial state machine has no entry that moves a
+generator's lesson past Awaiting Review.
 
-namespace TheRoundRobin.Mcp.Tools;
+## The tools
 
-[McpServerToolType]
-public static class SomethingTools
+| Tool | What it does |
+|---|---|
+| `list_vendors` | The vendors a lesson can be written for. |
+| `list_pending_insights` | Lessons waiting to be generated. |
+| `list_revision_requests` | Lessons sent back for correction, with what to fix. |
+| `get_insight` | One lesson in full: brief, private instructions, previous content. |
+| `claim_insight` | Takes a Pending lesson. Atomic; refuses if someone else got there first. |
+| `list_templates` | The animation templates available. |
+| `get_template_schema` | JSON Schema plus the renderer's own rules. Read before generating. |
+| `get_example_insight` | A real published lesson using that template, as a worked example. |
+| `validate_content` | Checks content without submitting, returning the same problems. |
+| `submit_insight` | Hands back the generated lesson. Moves it to Awaiting Review. |
+| `report_failure` | Records that generation failed, and why. |
+
+## Configuration
+
+Two settings, both read from the environment (or user secrets for a local run):
+
+| Setting | Meaning |
+|---|---|
+| `RoundRobin__ApiBase` | Where the API is, e.g. `http://localhost:5080`. |
+| `RoundRobin__ContentKey` | The ContentGeneration key: the value of `ApiKeys:ContentGeneration` on the API. |
+
+Generate the key once and put it in both places:
+
+```
+openssl rand -hex 32
+```
+
+On the API, store it in user secrets — never in the repository:
+
+```
+dotnet user-secrets --project TheRoundRobin.Api set "ApiKeys:ContentGeneration" "<the key>"
+```
+
+## Registering it with Claude Code
+
+Build it first:
+
+```
+dotnet build TheRoundRobin.Mcp -c Release
+```
+
+Then add it to `.mcp.json` in the solution folder, or to your user-level Claude Code
+configuration. Replace the key with your own; **do not commit a file containing it**.
+
+```json
 {
-    [McpServerTool, Description("What this does, for the model to read.")]
-    public static string DoIt(string argument) => "result";
+  "mcpServers": {
+    "the-round-robin": {
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "C:\\dev\\the-round-robin-app\\TheRoundRobin.Mcp",
+        "--no-build"
+      ],
+      "env": {
+        "RoundRobin__ApiBase": "http://localhost:5080",
+        "RoundRobin__ContentKey": "<the ContentGeneration key>"
+      }
+    }
+  }
 }
 ```
 
-`WithToolsFromAssembly()` in `Program.cs` finds it. Nothing else to register.
-
-A server with no tools does not advertise the `tools` capability, so `tools/list` answers
-"not available" until the first tool exists. That is correct MCP behaviour, not a fault.
-
-## Running it
+Or register it from the command line:
 
 ```
-dotnet run --project TheRoundRobin.Mcp
+claude mcp add the-round-robin --env RoundRobin__ApiBase=http://localhost:5080 --env RoundRobin__ContentKey=<the key> -- dotnet run --project C:\dev\the-round-robin-app\TheRoundRobin.Mcp --no-build
 ```
 
-It speaks MCP on stdin and stdout, so every log line goes to stderr. Anything written to stdout
-that is not a protocol message will break the client.
+The API must be running for the tools to answer.
 
-## Secrets
+## An end-to-end test
 
-This project has its own user-secrets id, `eu-approxee-theroundrobin-mcp`. Put the Mongo
-connection string or API keys there, never in the repository.
+1. Start the API, with the content key set.
+2. In the Admin, create a lesson: vendor, title, private instructions, duration, template.
+3. Press **Submit for generation**. It becomes Pending.
+4. In Claude Code, ask for the queue to be worked: the model calls `list_pending_insights`,
+   `get_insight`, `get_template_schema`, `get_example_insight`, `claim_insight`, then
+   `submit_insight`.
+5. Back in the Admin the lesson is **Awaiting Review**. Open the Preview tab and play it.
+6. Approve it, or request changes and let the model have another go. The previous version is kept
+   in the revision history either way.
+
+## Adding a tool
+
+Put a method in a class in `Tools/` marked `[McpServerToolType]`, with `[McpServerTool]` and a
+`[Description]` on the method and on every parameter. `WithToolsFromAssembly()` finds it.
+
+Keep to the rule above: nothing that publishes, approves, deletes, or touches people's accounts.
+
+## Notes
+
+- The protocol owns stdout, so every log line goes to stderr. Anything else written to stdout
+  breaks the client.
+- A server with no tools does not advertise the `tools` capability; this one has eleven, so it does.
