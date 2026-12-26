@@ -1,0 +1,41 @@
+@model LoginInput
+@{
+    ViewData["Title"] = "Login";
+}
+
+<section class="signin">
+    <div class="panel">
+        <h1>Administrator login</h1>
+        <p class="hint">Enter the administrator password to manage The Round Robin.</p>
+
+        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="bad" role="alert"></div>
+
+            <label asp-for="Password">Password</label>
+            <div class="pw">
+                <input asp-for="Password" type="password" id="pw" autocomplete="current-password" autofocus>
+                <button type="button" id="pwtoggle" class="peek" aria-controls="pw" aria-pressed="false">Show</button>
+            </div>
+            <span asp-validation-for="Password" class="bad small"></span>
+
+            <button type="submit" class="btn btn-wide">Login</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var field = document.getElementById('pw');
+            var toggle = document.getElementById('pwtoggle');
+            if (!field || !toggle) return;
+            toggle.addEventListener('click', function () {
+                var hidden = field.type === 'password';
+                field.type = hidden ? 'text' : 'password';
+                toggle.textContent = hidden ? 'Hide' : 'Show';
+                toggle.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+                field.focus();
+            });
+        })();
+    </script>
+}

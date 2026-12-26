@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>TheRoundRobin.Admin</RootNamespace>
+    <UserSecretsId>eu-approxee-theroundrobin-admin</UserSecretsId>
   </PropertyGroup>
 
 </Project>

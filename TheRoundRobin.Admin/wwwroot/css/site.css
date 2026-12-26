@@ -12,15 +12,23 @@
   --side:244px; --head:64px;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--sans);font-size:16px;line-height:1.5;color:var(--body);background:var(--page);-webkit-font-smoothing:antialiased}
+html,body{height:auto;margin:0}
+body{font-family:var(--sans);font-size:16px;line-height:1.5;color:var(--body);background:var(--page);-webkit-font-smoothing:antialiased}
 h1,h2,h3{color:var(--ink);margin:0;text-wrap:balance}
 p{margin:0}
 a{color:var(--blue)}
 .mono{font-family:var(--mono)}
 .nowrap{white-space:nowrap}
 
-/* shell: fixed header across the top, fixed sidebar down the left */
-.shell{min-height:100vh}
+/* The column beside the sidebar is a flex column at least a screen tall, so the
+   footer rests on the bottom of the viewport on a short page and is pushed down
+   by the content on a long one. Nothing sits below it. */
+.col{display:flex;flex-direction:column;min-height:100vh;padding-top:var(--head)}
+.col.with-nav{margin-left:var(--side)}
+.body{flex:1 0 auto;padding:32px}
+.foot{flex:none;background:var(--card);border-top:1px solid var(--hair)}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 32px;font-size:13px;color:var(--muted)}
+.foot .build{color:#9aa1bd}
 
 .top{position:fixed;top:0;left:0;right:0;height:var(--head);z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;background:var(--card);border-bottom:1px solid var(--hair)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
@@ -34,6 +42,14 @@ a{color:var(--blue)}
 .pname .n{display:block;font-size:14px;font-weight:600;color:var(--ink)}
 .pname .r{display:block;font-size:12px;color:var(--muted)}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--band);border:1px solid var(--hair);color:var(--ink);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.profile form{margin:0}
+
+/* buttons */
+.btn{display:inline-block;padding:9px 18px;border:1px solid transparent;border-radius:9px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#ad3515}
+.btn-quiet{background:var(--card);border-color:var(--hair);color:var(--ink)}
+.btn-quiet:hover{background:var(--band)}
+.btn-wide{width:100%;padding:12px 18px;font-size:16px;margin-top:4px}
 
 /* sidebar */
 .side{position:fixed;top:var(--head);bottom:0;left:0;width:var(--side);z-index:10;padding:18px 12px;background:var(--card);border-right:1px solid var(--hair);overflow-y:auto}
@@ -45,8 +61,6 @@ a{color:var(--blue)}
 .ico{width:19px;height:19px;flex:none}
 
 /* content */
-.body{margin-left:var(--side);padding:calc(var(--head) + 32px) 32px 56px}
-
 .head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
 h1{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.015em}
 .sub{margin-top:6px;font-size:16px;color:var(--muted)}
@@ -94,3 +108,22 @@ td.title{color:var(--ink);font-weight:500}
   .tiles{grid-template-columns:1fr}
   .pname{display:none}
 }
+
+/* sign-in */
+.signin{display:flex;justify-content:center;align-items:flex-start;padding:16px 0 40px}
+.panel{width:100%;max-width:410px;background:var(--card);border:1px solid var(--hair);border-radius:16px;padding:34px 32px;box-shadow:0 18px 48px rgba(37,41,89,.07)}
+.panel h1{font-size:26px;letter-spacing:-.015em}
+.panel .hint{margin-top:10px;font-size:15px;color:var(--muted)}
+.panel form{margin-top:24px;display:flex;flex-direction:column}
+.panel label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.pw{position:relative;display:flex;align-items:center}
+.pw input{width:100%;padding:11px 68px 11px 13px;border:1px solid var(--hair);border-radius:9px;font:inherit;font-size:16px;color:var(--ink);background:var(--card)}
+.pw input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
+.peek{position:absolute;right:6px;border:0;background:none;padding:6px 8px;border-radius:7px;font:inherit;font-size:13px;font-weight:600;color:var(--blue);cursor:pointer}
+.peek:hover{background:var(--band)}
+.bad{color:#9c3614;font-size:14px}
+.bad ul{margin:0 0 16px;padding-left:18px}
+.bad.small{display:block;margin-top:6px}
+.panel .bad ul{background:#fdf0e9;border:1px solid #f2c9b7;border-radius:9px;padding:10px 14px 10px 30px;margin-bottom:18px}
+.panel > form > .bad:empty{display:none}
+.panel .btn-wide{margin-top:20px}

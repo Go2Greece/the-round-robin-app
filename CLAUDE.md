@@ -40,7 +40,10 @@ without asking. Treat unresolved decisions as unresolved.
   `rr_subscriptions`, `rr_payment_events`, `rr_legal_documents`. Never touch a collection without the prefix.
   Database user: `gm_rr_mattingley`. Preferences live inside the user document.
 - **Secrets.** The connection string is in Manage User Secrets on `TheRoundRobin.Api`
-  (`Mongo:ConnectionString`). Never put a password in the repository or in chat. `Password*.txt` is ignored.
+  (`Mongo:ConnectionString`). The admin password hash is in Manage User Secrets on
+  `TheRoundRobin.Admin` (`AdminAuthentication:PasswordHash`); `appsettings.json` ships it empty.
+  Generate one with `dotnet run --project TheRoundRobin.Admin -- hash "<password>"`.
+  Never put a password in the repository or in chat. `Password*.txt` is ignored.
 - **Hosting target.** Cloudflare. The C# API runs in a Cloudflare Container with a small Worker in front.
   Not built yet: no Dockerfile, no Worker.
 - **Language.** C# throughout. (Razor and MAUI have no VB support.)
