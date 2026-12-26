@@ -261,3 +261,23 @@ h1,h2,h3,p{margin:0}
 .sq-dot{position:absolute;width:6px;height:6px;border-radius:50%}
 .sq-note{position:absolute;left:10px;right:10px;font-size:9px;line-height:12px;color:#6b72a6;text-align:center;
   font-style:italic}
+
+/* Template: hub-and-spokes. A hub on the left, servers stacked down the right, numbered
+   exchanges fanning between them. Same box and caption language as the other templates. */
+.hs-box{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;gap:1px;padding:5px 6px;overflow:hidden;border:1px solid var(--hair);border-radius:8px;
+  background:#f3f4fb;text-align:center}
+.hs-box b{font-size:11px;line-height:13px;font-weight:600;color:#252959;max-width:100%;overflow:hidden}
+.hs-box span{font-size:9px;line-height:11px;color:#6b72a6;max-width:100%;overflow:hidden;overflow-wrap:anywhere}
+.hs-hub{border-width:2px}
+.hs-wire{position:absolute;height:2px;border-radius:1px}
+.hs-head{position:absolute;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;
+  border-left:7px solid transparent;border-right:7px solid transparent}
+.hs-dot{position:absolute;width:7px;height:7px;border-radius:50%}
+.hs-step{position:absolute;width:14px;height:14px;border-radius:50%;border:1px solid;background:#fff;
+  font-size:9px;line-height:12px;font-weight:700;text-align:center}
+.hs-lab{position:absolute;left:8px;right:8px;top:286px;text-align:center;font-size:11px;line-height:14px;
+  font-weight:600}
+.hs-lab i{font-style:normal}
+.hs-note{position:absolute;left:14px;right:14px;top:304px;text-align:center;font-size:9.5px;line-height:12px;
+  color:#6b72a6;font-style:italic}

@@ -1,0 +1,36 @@
+{
+  "duration": 62,
+  "far":  { "id": "client", "name": "Client", "note": "stub resolver", "appearAt": 0.5 },
+  "hub":  { "id": "resolver", "name": "Recursive resolver", "note": "does the walking", "appearAt": 1.2 },
+  "spokes": [
+    { "id": "root", "name": "Root server",  "note": "a.root-servers.net", "appearAt": 2.0 },
+    { "id": "tld",  "name": "TLD server",   "note": ".com",               "appearAt": 2.4 },
+    { "id": "auth", "name": "Name servers", "note": "ns1 / ns2.example.com", "appearAt": 2.8 }
+  ],
+  "messages": [
+    { "from": "client", "to": "resolver", "label": "www.example.com  A?", "step": 1, "at": 5, "settleAt": 9,
+      "note": "The client asks once, then waits. Everything after this is the resolver's work.", "noteUntil": 14 },
+
+    { "from": "resolver", "to": "root", "label": "www.example.com  A?", "step": 2, "at": 12, "settleAt": 16 },
+    { "from": "root", "to": "resolver", "label": "Referral: ask .com", "step": 3, "at": 17, "settleAt": 21,
+      "note": "The root does not hold the record. It knows who runs .com.", "noteUntil": 25 },
+
+    { "from": "resolver", "to": "tld", "label": "www.example.com  A?", "step": 4, "at": 24, "settleAt": 28 },
+    { "from": "tld", "to": "resolver", "label": "Referral: ask ns1.example.com", "step": 5, "at": 29, "settleAt": 33,
+      "note": "A second referral, one level further down. Still not the answer.", "noteUntil": 37 },
+
+    { "from": "resolver", "to": "auth", "label": "www.example.com  A?", "step": 6, "at": 36, "settleAt": 40 },
+    { "from": "auth", "to": "resolver", "label": "93.184.216.34", "step": 7, "at": 41, "settleAt": 45,
+      "emphasis": true, "note": "Authoritative. These servers hold the zone.", "noteUntil": 49 },
+
+    { "from": "resolver", "to": "client", "label": "93.184.216.34", "step": 8, "at": 48, "settleAt": 52,
+      "emphasis": true, "note": "Cached for the TTL, so the next client skips steps 2 to 7.", "noteUntil": 62 }
+  ],
+  "captions": [
+    { "at": 0,  "text": "The client asks once. The resolver does all the walking." },
+    { "at": 17, "text": "The root does not answer. It refers the resolver to .com." },
+    { "at": 29, "text": "Nor does the TLD. It refers the resolver to the zone's own name servers." },
+    { "at": 41, "text": "Only the authoritative servers hold the record. The resolver caches it and replies." }
+  ],
+  "parts": [0, 36]
+}
