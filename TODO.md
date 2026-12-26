@@ -106,6 +106,43 @@ Also undecided:
 
 ---
 
+## Collect email addresses on the website
+
+A form on `TheRoundRobin.Web`, the promotional site, taking a name and an email address, stored so
+they can be emailed later. Probably through HubSpot or something like it, though that is not
+settled.
+
+**The website currently talks to nothing.** One page, no form, no `HttpClient`, no database: it
+serves static markup and that is all. So this is not a form added to an existing pipe, it is the
+first one.
+
+**There is nowhere to put the addresses.** No collection holds them. Following the convention,
+something like `rr_leads` or `rr_signups`, prefixed `rr_` like everything else in the shared
+`Go2Greece` database.
+
+**And nothing can write it yet.** The API is read-only. Every write that exists is behind an
+administration key or the generation key, and this would be the first write from a caller who is
+anonymous and on the public internet. That is the part to think about rather than the form.
+
+Decisions, none of them made:
+
+- [ ] **How the website reaches the database.** The Admin's rule is that it never opens a Mongo
+      connection and goes through the API instead; the same rule would put a new public endpoint on
+      the API. Worth keeping, but it means a public write route on a service that currently has
+      none.
+- [ ] **What stops it being filled with rubbish.** An unauthenticated public write invites bots.
+      Rate limiting, a honeypot field, a captcha, or accepting the noise and cleaning it later.
+- [ ] **Whether the addresses live in Mongo at all, or go straight to HubSpot.** If HubSpot is
+      going to be the list, a copy in `rr_leads` is either a useful record or two places to keep in
+      step. Decide which before building both.
+- [ ] **What they are consenting to**, in words on the form. These are real people's email
+      addresses collected for marketing, which needs consent wording and a privacy policy to point
+      at. The privacy policy is still placeholder text, which is listed above.
+- [ ] **What the form collects.** Name and email were named. Anything else (job title, which would
+      line up with the registration question above) is a separate decision.
+
+---
+
 ## Content, needing technical review
 
 - [ ] **Every insight is a first draft.** OneConnect, virtual server precedence, SNAT Auto Map and
