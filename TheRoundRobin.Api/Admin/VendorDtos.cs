@@ -13,6 +13,13 @@ public sealed class VendorResponse
     [JsonPropertyName("label")] public string Label { get; set; } = "";
     [JsonPropertyName("sortOrder")] public int SortOrder { get; set; }
     [JsonPropertyName("active")] public bool Active { get; set; }
+
+    /// <summary>Customer-facing. Also sent to the app.</summary>
+    [JsonPropertyName("publicDescription")] public string? PublicDescription { get; set; }
+
+    /// <summary>Internal. This DTO is returned by /api/admin only; the app never sees it.</summary>
+    [JsonPropertyName("privateDescription")] public string? PrivateDescription { get; set; }
+
     [JsonPropertyName("updatedAt")] public DateTime? UpdatedAt { get; set; }
 }
 
@@ -47,6 +54,14 @@ public sealed class VendorRequest
 
     [JsonPropertyName("active")]
     public bool Active { get; set; } = true;
+
+    /// <summary>Customer-facing description. Optional.</summary>
+    [StringLength(2000, ErrorMessage = "The public description cannot be longer than 2000 characters.")]
+    public string? PublicDescription { get; set; }
+
+    /// <summary>Internal notes. Optional, and never sent to the app.</summary>
+    [StringLength(4000, ErrorMessage = "The private description cannot be longer than 4000 characters.")]
+    public string? PrivateDescription { get; set; }
 }
 
 /// <summary>Why a write could not be done, so the controller can pick the right status code.</summary>

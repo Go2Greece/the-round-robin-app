@@ -35,9 +35,26 @@ public sealed class MongoContentStore : IContentStore
         return true;
     }
 
+    // -----------------------------------------------------------------------------------
+    //  What a subscriber is allowed to see of a vendor.
+    //
+    //  An allow-list, for the same reason the insight ones are. This method used to hand the
+    //  whole document to Plain(), so privateDescription would have gone straight to the app the
+    //  day it was added. Anything new on rr_vendors is private until it is named here.
+    // -----------------------------------------------------------------------------------
+    private static readonly string[] PublicVendorFields =
+    [
+        "slug", "name", "label", "sortOrder", "active", "publicDescription"
+    ];
+
+    private static ProjectionDefinition<BsonDocument> VendorPublic =>
+        Builders<BsonDocument>.Projection.Combine(
+            PublicVendorFields.Select(f => Builders<BsonDocument>.Projection.Include(f)));
+
     public async Task<List<Dictionary<string, object?>>> GetVendorsAsync(CancellationToken ct)
     {
         var docs = await Coll("vendors").Find(F.Eq("active", true))
+            .Project<BsonDocument>(VendorPublic)
             .Sort(Builders<BsonDocument>.Sort.Ascending("sortOrder")).ToListAsync(ct);
         return docs.Select(Plain).ToList();
     }

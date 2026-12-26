@@ -31,6 +31,22 @@ public sealed class VendorDocument
     [BsonElement("active")]
     public bool Active { get; set; }
 
+    /// <summary>
+    /// Customer-facing: what this vendor is and what the lessons for it cover. Goes to the app.
+    /// Optional, and absent on every vendor written before this existed.
+    /// </summary>
+    [BsonElement("publicDescription")]
+    [BsonIgnoreIfNull]
+    public string? PublicDescription { get; set; }
+
+    /// <summary>
+    /// Internal notes for administrators. NEVER leaves the administration API: see the allow-list
+    /// in MongoContentStore, which is what keeps it out of the mobile vendor feed.
+    /// </summary>
+    [BsonElement("privateDescription")]
+    [BsonIgnoreIfNull]
+    public string? PrivateDescription { get; set; }
+
     [BsonElement("updatedAt")]
     [BsonIgnoreIfNull]
     public DateTime? UpdatedAt { get; set; }

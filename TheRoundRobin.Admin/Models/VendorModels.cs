@@ -11,6 +11,13 @@ public sealed class Vendor
     public string Label { get; set; } = "";
     public int SortOrder { get; set; }
     public bool Active { get; set; }
+
+    /// <summary>Customer-facing. The app sees this one.</summary>
+    public string? PublicDescription { get; set; }
+
+    /// <summary>Internal notes. Reaches this project only; never the app.</summary>
+    public string? PrivateDescription { get; set; }
+
     public DateTime? UpdatedAt { get; set; }
 }
 
@@ -51,12 +58,21 @@ public sealed class VendorForm
     [Display(Name = "Active")]
     public bool Active { get; set; } = true;
 
+    [StringLength(2000, ErrorMessage = "Keep the public description under 2000 characters.")]
+    [Display(Name = "Public description")]
+    public string? PublicDescription { get; set; }
+
+    [StringLength(4000, ErrorMessage = "Keep the private description under 4000 characters.")]
+    [Display(Name = "Private description")]
+    public string? PrivateDescription { get; set; }
+
     public bool IsNew => string.IsNullOrEmpty(Id);
 
     public static VendorForm From(Vendor v) => new()
     {
         Id = v.Id, UpdatedAt = v.UpdatedAt, Name = v.Name, Label = v.Label,
-        Slug = v.Slug, SortOrder = v.SortOrder, Active = v.Active
+        Slug = v.Slug, SortOrder = v.SortOrder, Active = v.Active,
+        PublicDescription = v.PublicDescription, PrivateDescription = v.PrivateDescription
     };
 
     /// <summary>The body the API expects. Only the editable fields travel.</summary>
@@ -66,6 +82,8 @@ public sealed class VendorForm
         name = Name.Trim(),
         label = Label.Trim(),
         sortOrder = SortOrder,
-        active = Active
+        active = Active,
+        publicDescription = PublicDescription,
+        privateDescription = PrivateDescription
     };
 }

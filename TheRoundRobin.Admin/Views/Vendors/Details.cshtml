@@ -26,6 +26,33 @@
         <div><dt>Last updated</dt><dd class="mono">@(Model.UpdatedAt is { } u ? u.ToString("d MMM yyyy HH:mm") + " UTC" : "—")</dd></div>
         <div><dt>MongoDB id</dt><dd class="mono small">@Model.Id</dd></div>
     </dl>
+
+    <div class="descriptions">
+        <div class="desc">
+            <h3>Public description</h3>
+            <span class="help">Subscribers see this in the app.</span>
+            @if (string.IsNullOrWhiteSpace(Model.PublicDescription))
+            {
+                <p class="none">None written yet.</p>
+            }
+            else
+            {
+                <p class="prose">@Model.PublicDescription</p>
+            }
+        </div>
+
+        <div class="desc internal">
+            <h3>Private description <span class="flag">Internal &mdash; never sent to the app</span></h3>
+            @if (string.IsNullOrWhiteSpace(Model.PrivateDescription))
+            {
+                <p class="none">No internal notes.</p>
+            }
+            else
+            {
+                <p class="prose">@Model.PrivateDescription</p>
+            }
+        </div>
+    </div>
 </section>
 
 <dialog id="confirm-delete" class="ask">

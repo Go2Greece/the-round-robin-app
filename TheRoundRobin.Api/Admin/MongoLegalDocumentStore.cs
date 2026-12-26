@@ -33,7 +33,7 @@ public sealed class MongoLegalDocumentStore(MongoConnection mongo) : ILegalDocum
         // field on the document is left as it was. IsUpsert stays false: a missing document is a 404.
         var update = Builders<LegalDocument>.Update
             .Set(d => d.Title, input.Title.Trim())
-            .Set(d => d.Content, input.Content.Replace("\r\n", "\n").Trim())
+            .Set(d => d.ContentRaw, (BsonValue)input.Content.Replace("\r\n", "\n").Trim())
             .Set(d => d.Version, input.Version.Trim())
             .Set(d => d.EffectiveDate, input.EffectiveDate?.ToUniversalTime())
             .Set(d => d.UpdatedAt, DateTime.UtcNow);

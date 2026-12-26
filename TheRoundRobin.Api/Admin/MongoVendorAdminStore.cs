@@ -61,6 +61,8 @@ public sealed class MongoVendorAdminStore(MongoConnection mongo, ILogger<MongoVe
             Label = input.Label.Trim(),
             SortOrder = input.SortOrder,
             Active = input.Active,
+            PublicDescription = Trimmed(input.PublicDescription),
+            PrivateDescription = Trimmed(input.PrivateDescription),
             UpdatedAt = DateTime.UtcNow
         };
 
@@ -105,6 +107,8 @@ public sealed class MongoVendorAdminStore(MongoConnection mongo, ILogger<MongoVe
             .Set(v => v.Label, input.Label.Trim())
             .Set(v => v.SortOrder, input.SortOrder)
             .Set(v => v.Active, input.Active)
+            .Set(v => v.PublicDescription, Trimmed(input.PublicDescription))
+            .Set(v => v.PrivateDescription, Trimmed(input.PrivateDescription))
             .Set(v => v.UpdatedAt, DateTime.UtcNow);
 
         try
@@ -150,6 +154,16 @@ public sealed class MongoVendorAdminStore(MongoConnection mongo, ILogger<MongoVe
         Label = d.Label,
         SortOrder = d.SortOrder,
         Active = d.Active,
+        PublicDescription = d.PublicDescription,
+        PrivateDescription = d.PrivateDescription,
         UpdatedAt = d.UpdatedAt
     };
+
+    /// <summary>
+    /// Null for a blank box rather than "". With [BsonIgnoreIfNull] that means the field is
+    /// absent on the document instead of present and empty, which keeps vendors written before
+    /// these fields existed indistinguishable from vendors whose boxes were left blank.
+    /// </summary>
+    private static string? Trimmed(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

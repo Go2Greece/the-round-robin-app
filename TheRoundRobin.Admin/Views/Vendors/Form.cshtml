@@ -59,6 +59,23 @@
             </div>
         </div>
 
+        <div class="field">
+            <label asp-for="PublicDescription"></label>
+            <span class="help">What this vendor is, and what the lessons for it cover. Subscribers see this in the app.</span>
+            <textarea asp-for="PublicDescription" rows="6" class="tall"></textarea>
+            <span asp-validation-for="PublicDescription" class="bad small"></span>
+        </div>
+
+        <div class="field internal">
+            <label asp-for="PrivateDescription">
+                Private description
+                <span class="flag">Internal &mdash; never sent to the app</span>
+            </label>
+            <span class="help">Notes for whoever administers this vendor: contacts, where the source material lives, what to watch for.</span>
+            <textarea asp-for="PrivateDescription" rows="8" class="tall"></textarea>
+            <span asp-validation-for="PrivateDescription" class="bad small"></span>
+        </div>
+
         @if (!creating)
         {
             <div class="readonly">
