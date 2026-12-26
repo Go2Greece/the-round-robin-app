@@ -21,7 +21,7 @@ without asking. Treat unresolved decisions as unresolved.
 | `TheRoundRobin.Api.Tests` | xUnit tests that start the real API in memory and call every address against real Atlas. |
 | `TheRoundRobin.Web` | The promotional website. ASP.NET Core MVC (C#), one page. Port 5090 locally. |
 | `TheRoundRobin.Admin` | The internal administration panel. ASP.NET Core MVC (C#). Port 5100 locally. |
-| `TheRoundRobin.Mcp` | An MCP server, so a model can author lessons directly. Eleven tools, over the API. |
+| `TheRoundRobin.Mcp` | An MCP server, so a model can author lessons directly. Twelve tools, over the API. |
 | `database/` | `seed.js` (sample data, run from mongosh) and `CONTENT.md` (how to write an insight). |
 
 ## Decisions made
@@ -229,7 +229,7 @@ atomic claim and template validation all still apply. Configuration is two envir
 
 - The app runs on the Pixel 7 API 36 emulator. If it opens and closes at once, cold boot the emulator.
 - The API has run against Atlas and returned OneConnect.
-- `TheRoundRobin.Api.Tests`: 87 pass against a local MongoDB, not Atlas.
+- `TheRoundRobin.Api.Tests`: 88 pass against a local MongoDB, not Atlas.
 - Not yet confirmed: the app reading from the API on the emulator, and the status-bar padding fix in
   `MainPage.cs`.
 - The Admin has five working modules, all over the API and never straight to Mongo: Vendors (full
@@ -250,7 +250,7 @@ atomic claim and template validation all still apply. Configuration is two envir
 Real Google Sign-In, Google Play Billing, push notifications, per-user saved and read state on the server,
 narration audio, the Cloudflare deployment, privacy policy and terms (the text in the app is placeholder),
 a proper mascot (the robin is a code-drawn placeholder). No subscriber accounts exist, so the
-dashboard's subscriber tile has nothing to show. Content Schedule, Subscribers and Settings in the
+dashboard's subscriber tile has nothing to show. Content Schedule and Subscribers in the
 Admin are still stubs. Voiceover generation was explicitly out of scope and is not started.
 
 ## Content that needs the owner's technical review
@@ -258,6 +258,11 @@ Admin are still stubs. Voiceover generation was explicitly out of scope and is n
 All insight wording is a first draft: OneConnect, virtual server precedence, SNAT Auto Map and
 Least Connections. History titles for vendors other than F5 in the bundled sample data are invented filler.
 The sample alerts are fictional and carry placeholders in square brackets.
+
+## What is open
+
+`TODO.md` is the list, with what each item is blocked on. It is the one place to look before
+starting work; this file records what was decided, not what is left.
 
 ## How he likes to work
 
