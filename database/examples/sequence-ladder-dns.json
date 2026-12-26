@@ -1,0 +1,32 @@
+{
+  "duration": 58,
+  "lanes": [
+    { "id": "client",   "name": "Client",     "note": "stub resolver", "appearAt": 0.4 },
+    { "id": "resolver", "name": "Recursive",  "note": "resolver",      "appearAt": 1.0 },
+    { "id": "root",     "name": "Root",       "note": "a.root-servers.net", "appearAt": 1.6 },
+    { "id": "tld",      "name": "TLD",        "note": ".com",          "appearAt": 2.2 },
+    { "id": "auth",     "name": "Authority",  "note": "holds the zone", "appearAt": 2.8 }
+  ],
+  "messages": [
+    { "from": "client",   "to": "resolver", "label": "www.example.com A?", "at": 5,  "settleAt": 8,
+      "note": "The client asks once and waits. Everything after this is the resolver's work.", "noteUntil": 13 },
+    { "from": "resolver", "to": "root",     "label": "www.example.com A?", "at": 11, "settleAt": 14 },
+    { "from": "root",     "to": "resolver", "label": "Referral: ask .com", "at": 16, "settleAt": 19,
+      "note": "The root does not know the answer. It knows who runs .com.", "noteUntil": 24 },
+    { "from": "resolver", "to": "tld",      "label": "www.example.com A?", "at": 22, "settleAt": 25 },
+    { "from": "tld",      "to": "resolver", "label": "Referral: ask ns1.example.com", "at": 27, "settleAt": 30,
+      "note": "Still not the answer. A second referral, one level further down.", "noteUntil": 35 },
+    { "from": "resolver", "to": "auth",     "label": "www.example.com A?", "at": 33, "settleAt": 36 },
+    { "from": "auth",     "to": "resolver", "label": "93.184.216.34", "at": 38, "settleAt": 42,
+      "emphasis": true, "note": "Authoritative. This server is the one that holds the zone.", "noteUntil": 47 },
+    { "from": "resolver", "to": "client",   "label": "93.184.216.34", "at": 45, "settleAt": 49,
+      "note": "Cached for the TTL, so the next client skips all of it.", "noteUntil": 58 }
+  ],
+  "captions": [
+    { "at": 0,  "text": "Five parties. The client asks once; the resolver does the walking." },
+    { "at": 16, "text": "The root does not answer. It refers the resolver to .com." },
+    { "at": 33, "text": "Only the authoritative server holds the record." },
+    { "at": 45, "text": "The resolver caches the answer and returns it. The next lookup is one hop." }
+  ],
+  "parts": [0, 33]
+}

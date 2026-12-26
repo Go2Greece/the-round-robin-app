@@ -239,10 +239,16 @@ h1,h2,h3,p{margin:0}
    between them. Built from connection-flow's box and caption styles so the two read as one
    family: same hairlines, same type, same navy. */
 .sq-party{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
-  align-items:center;gap:1px;padding:6px 6px;min-height:46px;border:1px solid var(--hair);border-radius:8px;
-  background:#f3f4fb;text-align:center}
+  align-items:center;gap:1px;padding:5px 4px;height:50px;overflow:hidden;border:1px solid var(--hair);
+  border-radius:8px;background:#f3f4fb;text-align:center}
+/* A fixed height keeps the row of parties level however their names wrap, and the overflow guard
+   stops a long host name running out of its box and over its neighbour. */
+.sq-party b,.sq-party span{max-width:100%;overflow:hidden;overflow-wrap:anywhere}
 .sq-party b{font-size:11px;line-height:14px;font-weight:600;color:#252959}
 .sq-party span{font-size:9px;line-height:12px;color:#6b72a6}
+.sq-tight .sq-party b{font-size:10px;line-height:12px}
+.sq-tight .sq-party span{font-size:8px;line-height:10px}
+.sq-tight .sq-lab{font-size:8.5px}
 .sq-life{position:absolute;width:2px;background:repeating-linear-gradient(to bottom,#dce0f2 0,#dce0f2 4px,transparent 4px,transparent 8px)}
 .sq-row{position:absolute;inset:0;pointer-events:none}
 .sq-line{position:absolute;border-radius:1px}

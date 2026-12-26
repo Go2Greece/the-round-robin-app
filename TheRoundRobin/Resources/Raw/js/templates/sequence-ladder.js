@@ -19,13 +19,18 @@
   RR.templates['sequence-ladder'] = {
     mount: function (frame, c) {
       var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#C8401A';
+      /* Lanes are spread evenly, and a message's arrow runs between two lane centres. */
+      var lanes = c.lanes;
       var stage = document.createElement('div');
-      stage.className = 'stage';
+      /* Four or five parties leave each one about 70px of width, where the type that suits three
+         no longer fits: "a.root-servers.net" wrapped to two lines and made its box taller than
+         its neighbours, so the row of parties no longer lined up. Tight mode drops the type a
+         step rather than truncating the name, which is usually the part worth reading. */
+      stage.className = 'stage' + (lanes.length >= 4 ? ' sq-tight' : '');
       stage.style.width = W + 'px';
       stage.style.height = H + 'px';
 
-      /* Lanes are spread evenly, and a message's arrow runs between two lane centres. */
-      var lanes = c.lanes, n = lanes.length;
+      var n = lanes.length;
       var pad = 10, usable = W - pad * 2, laneW = usable / n;
       var centre = lanes.map(function (_, i) { return pad + laneW * i + laneW / 2; });
 
