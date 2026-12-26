@@ -1,35 +1,81 @@
-@model AdminSettings
+@model DashboardViewModel
 @{
-    ViewData["Title"] = "Overview";
+    ViewData["Title"] = "Dashboard";
+    ViewData["Nav"] = "Dashboard";
+
+    (string Label, int Value, string Note)[] tiles =
+    [
+        ("Total vendors",      Model.TotalVendors,      "Available to subscribers"),
+        ("Total lessons",      Model.TotalLessons,      "Published across all vendors"),
+        ("Scheduled lessons",  Model.ScheduledLessons,  "Queued for future dates"),
+        ("Active subscribers", Model.ActiveSubscribers, "Paying or in free trial"),
+    ];
 }
 
-<section class="hero">
-    <div class="wrap">
-        <div class="eyebrow">Administration</div>
-        <h1>The Round Robin admin</h1>
-        <p class="lead">
-            The internal site for managing vendors, insights and alerts. It is a separate
-            ASP.NET Core MVC project from the public website and runs on its own port.
-        </p>
-
-        <div class="facts">
-            <div class="fact">
-                <div class="k">API</div>
-                <div class="v mono">@(string.IsNullOrWhiteSpace(Model.ApiBase) ? "not configured" : Model.ApiBase)</div>
-            </div>
-            <div class="fact">
-                <div class="k">Database</div>
-                <div class="v mono">Go2Greece · rr_ collections</div>
-            </div>
-            <div class="fact">
-                <div class="k">Screens built</div>
-                <div class="v">None yet</div>
-            </div>
-        </div>
-
-        <p class="note">
-            This is the project shell only. No management screens have been written, and nothing
-            here reads from or writes to the database yet.
-        </p>
+<div class="head">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="sub">An overview of content and subscribers.</p>
     </div>
-</section>
+    <div class="mock">Mock data</div>
+</div>
+
+<div class="tiles">
+    @foreach (var tile in tiles)
+    {
+        <article class="tile">
+            <div class="k">@tile.Label</div>
+            <div class="v">@tile.Value.ToString("N0")</div>
+            <div class="n">@tile.Note</div>
+        </article>
+    }
+</div>
+
+<div class="cols">
+
+    <section class="panel">
+        <header class="ph">
+            <h2>Upcoming scheduled content</h2>
+            <span class="count">@Model.UpcomingContent.Count queued</span>
+        </header>
+        <table>
+            <thead>
+                <tr><th scope="col">Date</th><th scope="col">Vendor</th><th scope="col">Title</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.UpcomingContent)
+                {
+                    <tr>
+                        <td class="mono nowrap">@row.PublishOn.ToString("ddd d MMM")</td>
+                        <td class="nowrap">@row.Vendor</td>
+                        <td class="title">@row.Title</td>
+                        <td><span class="pill @row.Status.ToLowerInvariant()">@row.Status</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <header class="ph">
+            <h2>Recently added lessons</h2>
+            <span class="count">Last 7 days</span>
+        </header>
+        <ul class="feed">
+            @foreach (var lesson in Model.RecentLessons)
+            {
+                <li>
+                    <div class="t">@lesson.Title</div>
+                    <div class="m">
+                        <span>@lesson.Vendor</span>
+                        <span class="dot">·</span>
+                        <span>@lesson.Seconds sec</span>
+                        <span class="dot">·</span>
+                        <span>@lesson.AddedOn.ToString("d MMM")</span>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+</div>

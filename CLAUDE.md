@@ -20,6 +20,7 @@ without asking. Treat unresolved decisions as unresolved.
 | `TheRoundRobin.Api` | Read-only C# Web API (ASP.NET Core, controllers) over MongoDB. Port 5080 locally. |
 | `TheRoundRobin.Api.Tests` | xUnit tests that start the real API in memory and call every address against real Atlas. |
 | `TheRoundRobin.Web` | The promotional website. ASP.NET Core MVC (C#), one page. Port 5090 locally. |
+| `TheRoundRobin.Admin` | The internal administration panel. ASP.NET Core MVC (C#). Port 5100 locally. |
 | `database/` | `seed.js` (sample data, run from mongosh) and `CONTENT.md` (how to write an insight). |
 
 ## Decisions made

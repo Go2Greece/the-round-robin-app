@@ -1,0 +1,42 @@
+@{
+    // The one place the sidebar is defined. Every admin page shares it.
+    // Only Dashboard has a page behind it so far; the rest are placeholders.
+    var current = ViewData["Nav"] as string ?? "Dashboard";
+
+    (string Name, string Href, string Icon)[] items =
+    [
+        ("Dashboard",        Url.Action("Index", "Home") ?? "/", "grid"),
+        ("Vendors",          "#", "tag"),
+        ("Lessons",          "#", "book"),
+        ("Content Schedule", "#", "calendar"),
+        ("Alerts",           "#", "bell"),
+        ("Subscribers",      "#", "people"),
+        ("Settings",         "#", "cog"),
+    ];
+}
+
+<nav class="side" aria-label="Sections">
+    <ul>
+        @foreach (var item in items)
+        {
+            var on = item.Name == current;
+            <li>
+                <a href="@item.Href" class="@(on ? "on" : null)" aria-current="@(on ? "page" : null)">
+                    <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        @switch (item.Icon)
+                        {
+                            case "grid":     <text><rect x="2.5" y="2.5" width="6" height="6" rx="1.4"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.4"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.4"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.4"/></text>; break;
+                            case "tag":      <text><path d="M10.3 2.5H17.5V9.7L9.6 17.6 2.4 10.4z"/><circle cx="14" cy="6" r="1.2"/></text>; break;
+                            case "book":     <text><path d="M4 2.8h8.2l3.8 3.8v10.6H4z"/><path d="M12 2.8v3.9h4"/><path d="M6.6 10.4h6.8M6.6 13.4h4.6"/></text>; break;
+                            case "calendar": <text><rect x="2.5" y="4" width="15" height="13.5" rx="1.8"/><path d="M2.5 8.3h15M6.5 2.5v3M13.5 2.5v3"/></text>; break;
+                            case "bell":     <text><path d="M10 2.5a5 5 0 0 0-5 5v3.2L3.6 13.4h12.8L15 10.7V7.5a5 5 0 0 0-5-5z"/><path d="M8.1 16a2 2 0 0 0 3.8 0"/></text>; break;
+                            case "people":   <text><circle cx="8" cy="7" r="2.8"/><path d="M2.6 16.5a5.4 5.4 0 0 1 10.8 0"/><path d="M13.6 4.6a2.8 2.8 0 0 1 0 5.4M15 11.8a4.6 4.6 0 0 1 2.7 4.7"/></text>; break;
+                            case "cog":      <text><path d="M2.8 5.8h9.4M15.6 5.8h1.6M2.8 14.2h1.6M7.8 14.2h9.4"/><circle cx="14" cy="5.8" r="2"/><circle cx="6" cy="14.2" r="2"/></text>; break;
+                        }
+                    </svg>
+                    <span>@item.Name</span>
+                </a>
+            </li>
+        }
+    </ul>
+</nav>

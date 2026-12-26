@@ -6,6 +6,10 @@ public class AdminSettings
     public string Publisher { get; set; } = "";
     public string PublisherUrl { get; set; } = "";
 
-    /// <summary>Where the read-only API lives, e.g. http://localhost:5080 for a local run.</summary>
+    /// <summary>
+    /// Where the read-only API lives, e.g. http://localhost:5080 for a local run.
+    /// Every read and write goes through the API. This site never opens a connection to
+    /// MongoDB Atlas itself.
+    /// </summary>
     public string ApiBase { get; set; } = "";
 }

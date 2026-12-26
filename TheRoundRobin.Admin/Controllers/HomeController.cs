@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using TheRoundRobin.Admin.Models;
 
 namespace TheRoundRobin.Admin.Controllers;
 
-public class HomeController(IOptions<AdminSettings> admin) : Controller
+public class HomeController : Controller
 {
     // GET /
-    public IActionResult Index() => View(admin.Value);
+    // Mock figures for now. These come from the API once it is wired up.
+    public IActionResult Index() => View(MockDashboard.Build());
 }
