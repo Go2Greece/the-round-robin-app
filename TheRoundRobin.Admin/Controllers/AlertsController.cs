@@ -40,7 +40,8 @@ public class AlertsController(AlertApiClient alerts, VendorApiClient vendors) : 
     public async Task<IActionResult> Create(AlertForm form, CancellationToken ct)
     {
         Tidy(form);
-        if (!ModelState.IsValid) return await Redisplay(form, ct);
+        if (!ModelState.IsValid || !await AudienceIsRealAsync(form, ct))
+            return await Redisplay(form, ct);
 
         var result = await alerts.CreateAsync(form, ct);
         if (result.Ok)
@@ -78,7 +79,8 @@ public class AlertsController(AlertApiClient alerts, VendorApiClient vendors) : 
     {
         form.Id = id;
         Tidy(form);
-        if (!ModelState.IsValid) return await Redisplay(form, ct);
+        if (!ModelState.IsValid || !await AudienceIsRealAsync(form, ct))
+            return await Redisplay(form, ct);
 
         var result = await alerts.UpdateAsync(id, form, ct);
         if (result.Ok)
@@ -139,6 +141,27 @@ public class AlertsController(AlertApiClient alerts, VendorApiClient vendors) : 
     }
 
     /// <summary>The vendor catalogue for the targeting checkboxes and the vendor filter.</summary>
+    /// <summary>
+    /// The chosen organisation has to be one we actually offer. The catalogue is not posted with
+    /// the form, so this cannot live in the model's own validation; it runs here, where the
+    /// catalogue is fetched, before anything is saved.
+    /// </summary>
+    private async Task<bool> AudienceIsRealAsync(AlertForm form, CancellationToken ct)
+    {
+        // The catalogue is not posted back, so it is restored here before anything reads it. The
+        // organisation label the app displays is derived from it: without this the vendor's slug
+        // would be stored where its name belongs.
+        form.Catalogue = await CatalogueAsync(ct);
+
+        if (form.Audience == AlertForm.AllAudience) return true;
+        if (form.Audience == AlertForm.KeepAudience && form.HasMultiVendorTargeting) return true;
+        if (form.Catalogue.Any(v => v.Slug == form.Audience)) return true;
+
+        ModelState.AddModelError(nameof(AlertForm.Audience),
+            "Choose All, or one of the vendors in the catalogue.");
+        return false;
+    }
+
     private async Task<List<Vendor>> CatalogueAsync(CancellationToken ct)
     {
         var result = await vendors.ListAsync(ct);

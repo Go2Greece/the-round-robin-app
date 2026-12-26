@@ -7,9 +7,7 @@
     var form = document.getElementById('alert-form');
     if (!form) return;
 
-    var all = document.getElementById('AllVendors');
-    var grid = document.getElementById('vendor-grid');
-    var boxes = function () { return Array.prototype.slice.call(grid.querySelectorAll('.vendor-box')); };
+    var audience = document.getElementById('Audience');
     var line = document.getElementById('audience-line');
     var type = document.getElementById('Type');
     var sevField = document.getElementById('severity-field');
@@ -17,33 +15,25 @@
     var sevWarning = document.getElementById('sev-warning');
     var action = document.getElementById('Action');
 
-    /* ---- target audience ---------------------------------------------------------- */
+    /* ---- who receives it ----------------------------------------------------------
 
-    function names() {
-        return boxes().filter(function (b) { return b.checked; })
-                      .map(function (b) { return b.parentNode.querySelector('span').textContent; });
-    }
+       The audience is read from the organisation and nowhere else. There is no second control to
+       keep in step, which is the point: the two used to be separate and could disagree. */
 
     function describeAudience() {
-        if (all.checked) return 'Every subscriber, whatever vendors they follow.';
-        var picked = names();
-        if (!picked.length) return 'No audience yet: tick All vendors, or choose at least one vendor.';
-        if (picked.length === 1) return 'Subscribers who follow ' + picked[0] + '.';
-        return 'Subscribers who follow ' + picked.slice(0, -1).join(', ') + ' or ' + picked[picked.length - 1] +
-               '. Anyone following more than one of those still receives it once.';
+        var opt = audience.options[audience.selectedIndex];
+        if (!opt) return '';
+        if (audience.value === 'all')
+            return 'Every subscriber, whatever vendors they follow.';
+        if (audience.value === 'keep')
+            return 'Unchanged: the vendors this alert already targets. Choose an organisation above ' +
+                   'to replace that with a single one.';
+        return 'Subscribers who follow ' + opt.textContent.trim() + ', and nobody else.';
     }
 
-    function syncAudience() {
-        boxes().forEach(function (b) {
-            b.disabled = all.checked;
-            if (all.checked) b.checked = false;
-        });
-        grid.classList.toggle('off', all.checked);
-        line.textContent = describeAudience();
-    }
+    function syncAudience() { line.textContent = describeAudience(); }
 
-    all.addEventListener('change', syncAudience);
-    grid.addEventListener('change', syncAudience);
+    audience.addEventListener('change', syncAudience);
 
     /* ---- type and severity -------------------------------------------------------- */
 

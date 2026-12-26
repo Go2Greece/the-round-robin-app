@@ -6,10 +6,24 @@ namespace TheRoundRobin.Api.Controllers;
 [Route("api/alerts")]
 public class AlertsController(IContentStore store) : ControllerBase
 {
-    // GET /api/alerts?type=security&limit=50  newest first, without the detail section
+    // GET /api/alerts?type=security&vendors=f5,cloudflare&limit=50
+    //
+    // vendors is the list the reader follows, and it decides which alerts they are eligible for:
+    // one aimed at all vendors, or one naming a vendor they follow. Omitting it returns every live
+    // alert, which is what the app did before and what it still gets until it sends its selection.
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string? type, [FromQuery] int? limit, CancellationToken ct) =>
-        Ok(await store.GetAlertListAsync(Input.Clean(type), Math.Clamp(limit ?? 50, 1, 200), ct));
+    public async Task<IActionResult> List(
+        [FromQuery] string? type, [FromQuery] string? vendors, [FromQuery] int? limit, CancellationToken ct) =>
+        Ok(await store.GetAlertListAsync(
+            Input.Clean(type), Followed(vendors), Math.Clamp(limit ?? 50, 1, 200), ct));
+
+    private static List<string>? Followed(string? vendors)
+    {
+        var cleaned = (vendors ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(Input.Clean).OfType<string>().Distinct().ToList();
+        return cleaned.Count == 0 ? null : cleaned;
+    }
 
     // GET /api/alerts/sample-a1               one alert in full
     [HttpGet("{slug}")]

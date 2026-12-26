@@ -61,10 +61,31 @@
 
             <div class="two">
                 <div class="field">
-                    <label asp-for="Organisation"></label>
-                    <input asp-for="Organisation" autocomplete="off" placeholder="F5, CISA, NCSC…">
-                    <span asp-validation-for="Organisation" class="bad small"></span>
-                    <span class="help">Who published it. Independent of which vendors it targets.</span>
+                    <label asp-for="Audience"></label>
+                    <select asp-for="Audience" id="Audience">
+                        <option value="@AlertForm.AllAudience">All vendors</option>
+                        @foreach (var v in Model.Catalogue)
+                        {
+                            <option value="@v.Slug">@v.Name</option>
+                        }
+                        @if (Model.HasMultiVendorTargeting)
+                        {
+                            <option value="@AlertForm.KeepAudience">
+                                Several vendors (@string.Join(", ", Model.OriginalVendors)) — keep as is
+                            </option>
+                        }
+                    </select>
+                    @* Targeting a dropdown cannot represent. Carried across the post so that
+                       choosing "keep as is" keeps it rather than quietly emptying it. *@
+                    @for (var i = 0; i < Model.OriginalVendors.Count; i++)
+                    {
+                        <input type="hidden" name="OriginalVendors[@i]" value="@Model.OriginalVendors[i]">
+                    }
+                    <span asp-validation-for="Audience" class="bad small"></span>
+                    <span class="help">
+                        The organisation the alert is about. F5 is an organisation; BIG-IP is one of
+                        its products and belongs in the title. This also decides who receives it.
+                    </span>
                 </div>
 
                 <div class="field">
@@ -82,28 +103,14 @@
             </div>
         </fieldset>
 
-        @* ---- B. Target audience -------------------------------------------------------- *@
+        @* ---- B. Who receives it ------------------------------------------------------- *@
         <fieldset class="group">
-            <legend>Target audience</legend>
-
-            <label class="check big">
-                <input asp-for="AllVendors" id="AllVendors">
-                <span>Send to all subscribers, whatever vendors they follow</span>
-            </label>
-
-            <div class="vendor-grid" id="vendor-grid">
-                @foreach (var v in Model.Catalogue)
-                {
-                    <label class="check">
-                        <input type="checkbox" name="Vendors" value="@v.Slug"
-                               checked="@Model.Vendors.Contains(v.Slug)" class="vendor-box">
-                        <span>@v.Name</span>
-                    </label>
-                }
-            </div>
-            <span asp-validation-for="Vendors" class="bad small"></span>
-
+            <legend>Who receives it</legend>
             <p class="audience-line" id="audience-line" aria-live="polite"></p>
+            <span class="help">
+                Follows the organisation above. There is no second control, because an alert whose
+                organisation and audience disagree is a bug rather than a choice.
+            </span>
         </fieldset>
 
         @* ---- C. Alert details ---------------------------------------------------------- *@

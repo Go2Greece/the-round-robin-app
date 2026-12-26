@@ -14,6 +14,7 @@ public interface IContentStore
     Task<Dictionary<string, object?>?> GetTodayInsightAsync(string vendor, DateTime nowUtc, CancellationToken ct);
     Task<Dictionary<string, object?>?> GetInsightAsync(string slug, CancellationToken ct);
     /// <summary>Published alerts, newest first, without the detail section.</summary>
-    Task<List<Dictionary<string, object?>>> GetAlertListAsync(string? type, int limit, CancellationToken ct);
+    Task<List<Dictionary<string, object?>>> GetAlertListAsync(
+        string? type, IReadOnlyList<string>? followed, int limit, CancellationToken ct);
     Task<Dictionary<string, object?>?> GetAlertAsync(string slug, CancellationToken ct);
 }

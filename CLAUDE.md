@@ -62,6 +62,21 @@ without asking. Treat unresolved decisions as unresolved.
   `sections`/`paragraphs` shape `Resources/Raw/data/legal.js` already uses, and means no HTML is
   stored or trusted anywhere. Nothing converts between the two yet: `remote.js` does not fetch legal
   documents, so the app still reads the bundled file.
+- **An alert's organisation is its audience.** One control, not two. The Admin offers a single
+  Organisation dropdown built from the vendor catalogue, plus `All` as a system option that is not
+  a vendor document; it writes `allVendors`, `vendors` and the displayed `organisation` together,
+  so the label and the targeting cannot disagree. It is the vendor's **name**, never a product:
+  `F5 BIG-IP` as an organisation is the fault this replaced. The free-text box and the separate
+  All-vendors checkbox and vendor grid are gone. An alert already targeting several vendors keeps
+  a `keep as is` option, because a single-choice control cannot represent it and must not discard
+  it. The chosen slug is checked against the catalogue in the controller, not the model: the
+  catalogue is not posted with the form.
+- **Alert eligibility is applied in the API, not just described.** `GET /api/alerts` takes
+  `vendors=f5,cloudflare`, the list the reader follows, and returns only alerts for all vendors or
+  naming one of them. Omitting it returns everything, which is what the app did before. Real
+  per-user enforcement needs subscriber accounts, which do not exist.
+- **The alert projection is an allow-list too**, for the reason the insight one is: `status`,
+  `sendPush`, `allVendors` and `vendors` are administration's business and never reach the app.
 - **Alert targeting.** `rr_alerts` gained `allVendors`, `vendors`, `expiresAt`, `sendPush`,
   `createdAt` and a four-state `status` (draft, scheduled, published, withdrawn). A document with
   no `allVendors` field predates this and is read as global, which is how every alert behaved

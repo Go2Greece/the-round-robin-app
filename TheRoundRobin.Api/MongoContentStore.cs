@@ -115,11 +115,45 @@ public sealed class MongoContentStore : IContentStore
         return doc is null ? null : Plain(doc);
     }
 
-    public async Task<List<Dictionary<string, object?>>> GetAlertListAsync(string? type, int limit, CancellationToken ct)
+    /// <summary>
+    /// The fields an alert shows the app, named rather than excluded, for the same reason the
+    /// insight projection is an allow-list: a field added to rr_alerts is private until someone
+    /// puts it here on purpose. status, sendPush, allVendors and vendors are administration's
+    /// business and stay out. detail is included so the list can report whether there is any, and
+    /// is stripped from each row before it leaves.
+    /// </summary>
+    private static readonly string[] PublicAlertFields =
+    [
+        "slug", "type", "severity", "organisation", "title", "summary",
+        "publishedAt", "expiresAt", "detail"
+    ];
+
+    private static ProjectionDefinition<BsonDocument> AlertPublic =>
+        Builders<BsonDocument>.Projection.Combine(
+            PublicAlertFields.Select(f => Builders<BsonDocument>.Projection.Include(f)));
+
+    /// <summary>
+    /// Who an alert is for. An alert for all vendors reaches everybody; one naming vendors reaches
+    /// only subscribers who follow at least one of them. An alert with no allVendors field at all
+    /// predates vendor targeting and was global, which is how every alert behaved before, so it is
+    /// read that way rather than as reaching nobody.
+    /// </summary>
+    private static FilterDefinition<BsonDocument> EligibleFor(IReadOnlyList<string>? followed)
     {
-        var filter = LiveAlert(DateTime.UtcNow);
+        if (followed is null || followed.Count == 0) return F.Empty;
+        return F.Or(
+            F.Eq("allVendors", true),
+            F.Exists("allVendors", false),
+            F.In("vendors", followed));
+    }
+
+    public async Task<List<Dictionary<string, object?>>> GetAlertListAsync(
+        string? type, IReadOnlyList<string>? followed, int limit, CancellationToken ct)
+    {
+        var filter = LiveAlert(DateTime.UtcNow) & EligibleFor(followed);
         if (!string.IsNullOrEmpty(type)) filter &= F.Eq("type", type);
         var docs = await Coll("alerts").Find(filter)
+            .Project<BsonDocument>(AlertPublic)
             .Sort(Builders<BsonDocument>.Sort.Descending("publishedAt"))
             .Limit(limit).ToListAsync(ct);
         return docs.Select(d =>
@@ -134,7 +168,8 @@ public sealed class MongoContentStore : IContentStore
 
     public async Task<Dictionary<string, object?>?> GetAlertAsync(string slug, CancellationToken ct)
     {
-        var doc = await Coll("alerts").Find(LiveAlert(DateTime.UtcNow) & F.Eq("slug", slug)).FirstOrDefaultAsync(ct);
+        var doc = await Coll("alerts").Find(LiveAlert(DateTime.UtcNow) & F.Eq("slug", slug))
+            .Project<BsonDocument>(AlertPublic).FirstOrDefaultAsync(ct);
         return doc is null ? null : Plain(doc);
     }
 
