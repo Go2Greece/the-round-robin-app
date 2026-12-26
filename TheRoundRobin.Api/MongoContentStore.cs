@@ -9,15 +9,10 @@ public sealed class MongoContentStore : IContentStore
     private readonly IMongoDatabase _db;
     private readonly string _prefix;
 
-    public MongoContentStore(IConfiguration config)
+    public MongoContentStore(MongoConnection mongo)
     {
-        var connection = config["Mongo:ConnectionString"];
-        if (string.IsNullOrWhiteSpace(connection))
-            throw new InvalidOperationException(
-                "Mongo:ConnectionString is not set. In Visual Studio right-click the TheRoundRobin.Api project, " +
-                "choose Manage User Secrets, and add it there. See README.md.");
-        _db = new MongoClient(connection).GetDatabase(config["Mongo:Database"] ?? "Go2Greece");
-        _prefix = config["Mongo:CollectionPrefix"] ?? "rr_";
+        _db = mongo.Database;
+        _prefix = mongo.Prefix;
     }
 
     private IMongoCollection<BsonDocument> Coll(string name) => _db.GetCollection<BsonDocument>(_prefix + name);

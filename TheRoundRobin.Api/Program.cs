@@ -1,20 +1,58 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using TheRoundRobin.Api;
+using TheRoundRobin.Api.Admin;
+using TheRoundRobin.Api.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// One MongoDB client, shared by the mobile content store and the administration stores.
+builder.Services.AddSingleton<MongoConnection>();
 builder.Services.AddSingleton<IContentStore, MongoContentStore>();
+builder.Services.AddSingleton<IVendorAdminStore, MongoVendorAdminStore>();
 
 // Keep property names exactly as they are stored in the database.
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.PropertyNamingPolicy = null);
 
+// The administration endpoints are behind an API key. The mobile endpoints carry no [Authorize]
+// attribute and are unaffected: there is no fallback policy here on purpose.
+builder.Services.Configure<ApiKeyOptions>(builder.Configuration.GetSection("ApiKeys"));
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyDefaults.Scheme, _ => { });
+
+builder.Services.AddAuthorization(o =>
+{
+    o.AddPolicy(ApiKeyDefaults.ReadPolicy, p => p
+        .AddAuthenticationSchemes(ApiKeyDefaults.Scheme)
+        .RequireAuthenticatedUser()
+        .RequireClaim(ApiKeyDefaults.AccessClaim, ApiKeyDefaults.ReadAccess, ApiKeyDefaults.ReadWriteAccess));
+
+    o.AddPolicy(ApiKeyDefaults.WritePolicy, p => p
+        .AddAuthenticationSchemes(ApiKeyDefaults.Scheme)
+        .RequireAuthenticatedUser()
+        .RequireClaim(ApiKeyDefaults.AccessClaim, ApiKeyDefaults.ReadWriteAccess));
+});
+
 // The phone app is a bundled page with no web origin of its own, so the API accepts reads from anywhere.
-// Everything here is read-only public content; nothing personal is served until sign-in exists.
+// Everything there is read-only public content; nothing personal is served until sign-in exists.
+// The administration endpoints are not part of this: they are called server-side, never from a browser.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().WithMethods("GET").AllowAnyHeader()));
 
 var app = builder.Build();
+
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/", () => Results.Redirect("/api/health"));
+
+// The unique index on slug is the real guard against two vendors sharing one.
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<IVendorAdminStore>()
+        .EnsureIndexesAsync(CancellationToken.None);
+}
+
 app.Run();
 
 public partial class Program { }

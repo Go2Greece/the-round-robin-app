@@ -6,7 +6,7 @@
     (string Name, string Href, string Icon)[] items =
     [
         ("Dashboard",        Url.Action("Index", "Home") ?? "/", "grid"),
-        ("Vendors",          "#", "tag"),
+        ("Vendors",          Url.Action("Index", "Vendors") ?? "/admin/vendors", "tag"),
         ("Lessons",          "#", "book"),
         ("Content Schedule", "#", "calendar"),
         ("Alerts",           "#", "bell"),

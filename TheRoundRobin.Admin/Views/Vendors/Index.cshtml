@@ -1,0 +1,68 @@
+@model List<Vendor>
+@{
+    ViewData["Title"] = "Vendors";
+    ViewData["Nav"] = "Vendors";
+}
+
+<div class="head">
+    <div>
+        <h1>Vendors</h1>
+        <p class="sub">The vendors a subscriber can choose from.</p>
+    </div>
+    <a class="btn" asp-action="Create">Add vendor</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty">
+        <h2>No vendors yet</h2>
+        <p>Nothing is stored in <span class="mono">rr_vendors</span>, or the API could not be reached.
+           Add the first vendor and it will appear here.</p>
+        <a class="btn" asp-action="Create">Add vendor</a>
+    </div>
+}
+else
+{
+    <section class="panel">
+        <header class="ph">
+            <h2>All vendors</h2>
+            <span class="count">@Model.Count(v => v.Active) active of @Model.Count</span>
+        </header>
+        <table class="rows">
+            <thead>
+                <tr>
+                    <th scope="col" class="num">Order</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Label</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Last updated</th>
+                    <th scope="col" class="right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var vendor in Model)
+                {
+                    <tr>
+                        <td class="num mono">@vendor.SortOrder</td>
+                        <td class="title">
+                            <a class="rowlink" asp-action="Details" asp-route-id="@vendor.Id">@vendor.Name</a>
+                        </td>
+                        <td>@vendor.Label</td>
+                        <td class="mono">@vendor.Slug</td>
+                        <td>
+                            <span class="pill @(vendor.Active ? "ready" : "draft")">@(vendor.Active ? "Active" : "Inactive")</span>
+                        </td>
+                        <td class="mono nowrap">
+                            @(vendor.UpdatedAt is { } u ? u.ToString("d MMM yyyy HH:mm") + " UTC" : "—")
+                        </td>
+                        <td class="right actions">
+                            <a class="act" asp-action="Edit" asp-route-id="@vendor.Id">Edit</a>
+                            <a class="act danger" asp-action="Details" asp-route-id="@vendor.Id">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}

@@ -1,0 +1,60 @@
+@model Vendor
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Nav"] = "Vendors";
+}
+
+<div class="head">
+    <div>
+        <a class="back" asp-action="Index">&larr; Back to vendors</a>
+        <h1>@Model.Name</h1>
+        <p class="sub">@Model.Label</p>
+    </div>
+    <div class="row-actions">
+        <a class="btn" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+        <button type="button" class="btn btn-danger" data-open="confirm-delete">Delete</button>
+    </div>
+</div>
+
+<section class="panel detail">
+    <dl>
+        <div><dt>Name</dt><dd>@Model.Name</dd></div>
+        <div><dt>Label</dt><dd>@Model.Label</dd></div>
+        <div><dt>Slug</dt><dd class="mono">@Model.Slug</dd></div>
+        <div><dt>Sort order</dt><dd class="mono">@Model.SortOrder</dd></div>
+        <div><dt>Status</dt><dd><span class="pill @(Model.Active ? "ready" : "draft")">@(Model.Active ? "Active" : "Inactive")</span></dd></div>
+        <div><dt>Last updated</dt><dd class="mono">@(Model.UpdatedAt is { } u ? u.ToString("d MMM yyyy HH:mm") + " UTC" : "—")</dd></div>
+        <div><dt>MongoDB id</dt><dd class="mono small">@Model.Id</dd></div>
+    </dl>
+</section>
+
+<dialog id="confirm-delete" class="ask">
+    <h2>Delete this vendor?</h2>
+    <p>
+        <b>@Model.Name</b> will be removed from <span class="mono">rr_vendors</span>. This cannot be undone.
+        A vendor that still has insights cannot be deleted.
+    </p>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="name" value="@Model.Name">
+        <div class="ask-actions">
+            <button type="button" class="btn btn-quiet" data-close="confirm-delete">Cancel</button>
+            <button type="submit" class="btn btn-danger">Delete @Model.Name</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script>
+        (function () {
+            var dialog = document.getElementById('confirm-delete');
+            if (!dialog) return;
+            document.querySelectorAll('[data-open="confirm-delete"]').forEach(function (b) {
+                b.addEventListener('click', function () { dialog.showModal(); });
+            });
+            document.querySelectorAll('[data-close="confirm-delete"]').forEach(function (b) {
+                b.addEventListener('click', function () { dialog.close(); });
+            });
+        })();
+    </script>
+}

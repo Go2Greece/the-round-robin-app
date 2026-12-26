@@ -22,6 +22,29 @@ builder.Services.Configure<AdminSettings>(builder.Configuration.GetSection("Admi
 builder.Services.Configure<AdminAuthenticationOptions>(builder.Configuration.GetSection("AdminAuthentication"));
 builder.Services.AddSingleton<AdminPasswordService>();
 
+// How the admin site reaches the API. Keys are sent from the server only: two named clients, one
+// carrying the read-only key for GET and one the read-write key for POST, PUT and DELETE.
+builder.Services.Configure<AdminApiOptions>(builder.Configuration.GetSection("AdminApi"));
+var apiOptions = builder.Configuration.GetSection("AdminApi").Get<AdminApiOptions>() ?? new AdminApiOptions();
+
+void UseApi(HttpClient client, string key)
+{
+    if (!string.IsNullOrWhiteSpace(apiOptions.BaseAddress))
+        client.BaseAddress = new Uri(apiOptions.BaseAddress.TrimEnd('/') + "/");
+
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(apiOptions.TimeoutSeconds, 1, 120));
+
+    // An unset key is left off entirely, so the client can say so rather than send an empty header.
+    if (!string.IsNullOrWhiteSpace(key))
+        client.DefaultRequestHeaders.Add(AdminApiOptions.HeaderName, key);
+}
+
+builder.Services.AddHttpClient(AdminApiOptions.ReadClient, c => UseApi(c, apiOptions.ReadOnlyKey));
+builder.Services.AddHttpClient(AdminApiOptions.WriteClient, c => UseApi(c, apiOptions.ReadWriteKey));
+
+builder.Services.AddScoped<AdminApiClient>();
+builder.Services.AddScoped<VendorApiClient>();
+
 var auth = builder.Configuration.GetSection("AdminAuthentication").Get<AdminAuthenticationOptions>()
            ?? new AdminAuthenticationOptions();
 

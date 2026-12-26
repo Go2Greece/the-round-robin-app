@@ -1,0 +1,12 @@
+@{
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+}
+@if (!string.IsNullOrWhiteSpace(success))
+{
+    <div class="note ok" role="status">@success</div>
+}
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="note err" role="alert">@error</div>
+}
