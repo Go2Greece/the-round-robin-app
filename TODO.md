@@ -213,6 +213,38 @@ a third of a megabyte, which is nothing. **Size was never the problem. The app r
 
 ---
 
+## The full article on the website, behind a signed link from the app
+
+Graham's call, late on 26 December 2026. A lesson in the app gets a link to a fuller write-up on
+the website. **That page must not be public**, or there is no reason to buy the app. So the app
+passes the user's session across in the query string, not in the clear, and the website decodes it,
+checks the user table for a live session, and only then shows the article. His words: "effectively
+behaving like a SAML, but not exactly."
+
+Deliberately not designed tonight. What follows is only what has to be true before it can be.
+
+- [ ] **There is no session ID yet.** This is the thing to settle first, and it is easy to assume
+      away. Sign-in today is local only: `signin` sets `s.signedIn = true` in the app and nothing
+      else happens. `remote.js` only reads, the API has no user-write route, and nothing writes to
+      `rr_users`. So there is no session anywhere, in the database or otherwise, for a link to
+      carry. **Blocked by subscriber accounts**, as most things are.
+
+- [ ] **Decide what actually crosses in the query string.** Worth saying once, because "salt it"
+      is not quite enough on its own: a salted value is still a fixed string, so whoever is sent
+      the link gets the article too, forever. What is wanted is a short-lived signed token - who it
+      is for, which article, when it expires, signed with a key only the API and the website hold.
+      That is a token, not an encrypted session ID, and it is a different thing to build. Not a
+      decision to make at midnight.
+
+- [ ] **The article pages themselves.** `TheRoundRobin.Web` is one promotional page today. Where
+      the long-form articles live, whether they are their own collection or the existing lesson
+      `body` expanded, and who writes them, are all open.
+
+- [ ] **Confirm the domain.** Spoken as "proxy.eu" on the call, which is probably APPROXEE's own
+      domain misheard. Not guessed at here.
+
+---
+
 ## Content, needing technical review
 
 - [ ] **Every insight is a first draft.** OneConnect, virtual server precedence, SNAT Auto Map and
