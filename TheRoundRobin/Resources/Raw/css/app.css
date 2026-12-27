@@ -128,15 +128,46 @@ h1,h2,h3,p{margin:0}
 .cf-box{position:absolute;border:1px solid var(--hair);border-radius:6px;background:var(--band);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .cf-box b{font-size:12px;line-height:16px;font-weight:600}
 .cf-box span{font-family:var(--mono);font-size:10px;line-height:14px;color:var(--body)}
-.cf-proxy{border:1.5px solid var(--ink);background:#fff;gap:6px}
-.cf-proxy b{font-size:13px;font-weight:700}
-.cf-proxy .pill{font-size:9px;color:var(--ink);background:var(--tint-blue);border:1px solid var(--blue-soft);border-radius:10px;padding:1px 5px}
+/* The appliance in connection-flow. Its box, position and edges are unchanged - every link and
+   packet still meets it where it always did - but the inside is a device rather than an empty
+   rectangle: a status light and the name on a banded header, a row of front ports, then the
+   configuration it is running. Vendor-independent by construction, since every string in it comes
+   from the lesson's own content. */
+.cf-proxy{border:1.5px solid var(--ink);background:var(--tint-blue);gap:0;
+  justify-content:flex-start;overflow:hidden}
+.px-head{width:100%;box-sizing:border-box;padding:7px 5px 6px;background:#e4e8fd;
+  border-bottom:1px solid var(--blue-soft);display:flex;flex-direction:column;align-items:center;gap:4px}
+.cf-proxy b{font-size:14px;line-height:16px;font-weight:700;color:var(--ink);text-align:center;
+  letter-spacing:.01em}
+.px-led{width:6px;height:6px;border-radius:50%;background:var(--blue-soft)}
+/* Front ports: the left half face the clients, the right half the pool. */
+.px-ports{display:flex;justify-content:center;gap:2px;padding:8px 0 7px}
+.px-ports i{width:7px;height:9px;border-radius:1.5px;border:1px solid var(--blue-soft);
+  background:#fff;box-sizing:border-box}
+/* The configuration takes the space under the ports and centres in it, so a tall appliance does
+   not leave its lower half empty. Padding is kept narrow because the box is only 84px wide and
+   the profile pill needs nearly all of it. */
+.px-cfg{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;padding:0 3px}
+.px-vs{font-family:var(--mono);font-size:10px;line-height:13px;color:var(--body);text-align:center;
+  overflow-wrap:anywhere}
+.cf-proxy .pill{font-size:8.5px;line-height:12px;color:var(--ink);background:#fff;
+  border:1px solid var(--blue-soft);border-radius:10px;padding:1px 6px;text-align:center}
 .cf-proxy .idle{height:14px;color:var(--ink)}
 .cf-link{position:absolute}
 .cf-note{position:absolute;font-size:10px;line-height:13px;color:var(--body);text-align:center}
 .cf-pk{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-shadow:0 0 0 2px #fff}
 .cf-pkl{position:absolute;width:60px;margin-left:-30px;text-align:center;font-family:var(--mono);font-size:10px;line-height:12px;font-weight:500}
 .cf-cap{position:absolute;left:12px;right:12px;bottom:12px;height:36px}
+/* connection-flow's caption is a teaching panel rather than a line of text under the picture.
+   Scoped to its own modifier on purpose: sequence-ladder and hub-and-spokes share .cf-cap and
+   are not changing. The height is fixed so the panel never resizes as captions come and go,
+   which would shift the diagram above it mid-playback. */
+.cf-cap.cf-cap-panel{left:10px;right:10px;bottom:10px;height:62px;box-sizing:border-box;
+  display:flex;align-items:center;padding:8px 12px;background:var(--tint-blue);
+  border:1px solid var(--blue-soft);border-radius:8px;overflow:hidden}
+.cf-cap-panel .caption{margin:0;font-size:14px;line-height:19px;color:var(--ink)}
+.cf-cap-panel .caption b{color:var(--accent);font-weight:700}
 
 /* worked-table template */
 .wt{padding:12px 0 0}

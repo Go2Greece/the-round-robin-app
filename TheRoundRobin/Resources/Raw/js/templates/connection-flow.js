@@ -8,6 +8,8 @@
   var W = 378, H = 380;
   var BLUE = '#4b61e9', HAIR = '#dce0f2', NAVY = '#252959';
   var CL0 = 98, CL1 = 148, SV0 = 232, SV1 = 280;
+  /* Front ports on the appliance: the left half face the clients, the right half the pool. */
+  var PORTS = 8, HALF = PORTS / 2;
 
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function inAny(list, t) {
@@ -33,13 +35,25 @@
         html += '<div class="cf-box" data-k="c' + i + '" style="left:12px;top:' + tops[i] + 'px;width:86px;height:52px"><b>' + RR.esc(cl.name) + '</b><span>' + RR.esc(cl.address) + '</span></div>' +
           '<div class="cf-link" data-k="l' + i + '" style="left:' + CL0 + 'px;top:' + (tops[i] + 25) + 'px;width:' + (CL1 - CL0) + 'px;height:2px"></div>';
       });
-      html += '<div class="cf-box cf-proxy" data-k="px" style="left:' + CL1 + 'px;top:44px;width:' + (SV0 - CL1) + 'px;height:252px"><b>' + RR.esc(c.proxy.name) + '</b><span>' + RR.esc(c.proxy.listener) + '</span>' +
-        '<span class="pill" data-k="pill">' + RR.esc(c.proxy.profile) + '</span><span class="idle" data-k="idle"></span></div>' +
+      /* The appliance. Same box, same footprint, same edges: every link and packet still meets it
+         at the coordinates they always did. Only its inside changed, from an empty rectangle into
+         a device with a status light, a header carrying its name, and a row of ports. The ports
+         are not decoration - they are driven by the connection counts the renderer already works
+         out, so the left ones light as clients connect and the right one as the server-side
+         connection comes up. Nothing here names a vendor: every string comes from the lesson. */
+      var ports = '';
+      for (var q = 0; q < PORTS; q++) ports += '<i data-k="pt' + q + '"></i>';
+      html += '<div class="cf-box cf-proxy" data-k="px" style="left:' + CL1 + 'px;top:44px;width:' + (SV0 - CL1) + 'px;height:252px">' +
+        '<div class="px-head"><span class="px-led" data-k="led"></span><b>' + RR.esc(c.proxy.name) + '</b></div>' +
+        '<div class="px-ports">' + ports + '</div>' +
+        '<div class="px-cfg"><span class="px-vs">' + RR.esc(c.proxy.listener) + '</span>' +
+        '<span class="pill" data-k="pill">' + RR.esc(c.proxy.profile) + '</span>' +
+        '<span class="idle" data-k="idle"></span></div></div>' +
         '<div class="cf-link" data-k="sl" style="left:' + SV0 + 'px;top:' + (serverY - 2) + 'px;width:' + (SV1 - SV0) + 'px;height:4px"></div>' +
         '<div class="cf-box" data-k="sv" style="left:' + SV1 + 'px;top:144px;width:86px;height:52px"><b>' + RR.esc(c.server.name) + '</b><span>' + RR.esc(c.server.address) + '</span></div>' +
         '<div class="cf-note" data-k="note" style="left:' + SV1 + 'px;top:202px;width:86px"></div>' +
         '<div class="cf-pkl" data-k="pkl"></div><div class="cf-pk" data-k="pk"></div>' +
-        '<div class="cf-cap caption" data-k="cap"><b></b> <span></span></div>';
+        '<div class="cf-cap cf-cap-panel" data-k="cap"><p class="caption"><b></b> <span></span></p></div>';
       stage.innerHTML = html;
       frame.appendChild(stage);
       var el = {};
@@ -90,6 +104,19 @@
         el.sl.style.background = (inUse || sumServer) ? accent : '#e3a08c';
         el.note.textContent = inUse ? sv.noteBusy : sv.noteIdle;
         el.note.style.opacity = (t >= sv.noteFrom || inUse) ? 1 : 0;
+        /* The status light tracks the work the appliance is doing, and the ports track the
+           connections either side of it: both read from values already computed above, so no
+           timing, highlight or packet behaviour changes. */
+        el.led.style.background = processing ? accent : (up || t >= sv.link.upAt ? BLUE : '#b7c1f5');
+        var serverUp = t >= sv.link.upAt ? 1 : 0;
+        for (var q = 0; q < PORTS; q++) {
+          var lit = q < HALF ? q < Math.min(up, HALF) : (q - HALF) < serverUp;
+          var pcol = q < HALF ? BLUE : accent;
+          var pt = el['pt' + q];
+          pt.style.background = lit ? pcol : '#fff';
+          pt.style.borderColor = lit ? pcol : '#b7c1f5';
+        }
+
         el.lc.style.opacity = el.ls.style.opacity = fade(c.labels.showAt);
         el.lc.textContent = c.labels.client + ' \u00b7 ' + up + ' TCP';
         el.ls.textContent = c.labels.server + ' \u00b7 ' + (t >= sv.link.upAt ? 1 : 0) + ' TCP';
