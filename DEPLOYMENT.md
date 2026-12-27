@@ -136,3 +136,49 @@ of the $5 plan, but it is usage-based and I cannot promise a figure.
 - **GitHub Actions or Workers Builds.** Actions keeps the path filters in the repository and works
   the same for all three. Workers Builds is less to maintain but the watch paths are a dashboard
   setting per Worker. I would use Actions.
+
+## What actually happened on the first deployment, 27 December 2026
+
+All four Workers were created through the dashboard: **Create application → From Git repository**,
+one per project, each pointed at `Go2Greece/the-round-robin-app` with its own root directory.
+Deploy command `npx wrangler deploy`, build command empty, preview builds off.
+
+They build from **`main`**, because the dashboard's import flow offers no branch field, so this
+branch was merged to main before the first build could find anything to compile.
+
+**Live and verified from outside Cloudflare:**
+
+| Worker | /health | |
+|---|---|---|
+| rr-api | 200 | and `/api/vendors` returns the six real vendors from Atlas |
+| rr-admin | 200 | |
+| rr-web | 200 | |
+| rr-mcp | 200 | token path still outstanding, see below |
+
+That is the whole chain proved: Cloudflare → Worker → Durable Object → container → .NET → Atlas.
+
+### Three things that cost time, recorded so they do not cost it twice
+
+**The root directory must not start with a slash.** The dashboard accepts `/deploy/rr-api` and
+then every build fails with `Failed: root directory not found`. It wants `deploy/rr-api`.
+
+**A secret added after a container is running does not reach it.** The container keeps running
+across Worker configuration changes and only reads its environment when it starts fresh. The MCP
+server was still answering "This server has no auth token configured" long after the token was
+saved, because its container had never restarted. Worse, every attempt to test it reset the
+five-minute inactivity timer and kept it alive. A redeploy rolls the container; polling it does
+the opposite of what you want.
+
+**Set a secret as Secret, not Variable.** `Mongo__ConnectionString` went in as a plain variable
+first and its value was then displayed in full on the settings page.
+
+### Atlas, as it actually stands
+
+Three lessons, not the four in `database/seed.js`: `f5-vs-precedence` is Published,
+`f5-oneconnect` is Approved and `f5-two-connetion` is a Draft. Only the published one reaches the
+app, which is why `/api/insights` returns one row and `/api/insights/f5-oneconnect` is a 404.
+That is the status rule working, not a fault. All four templates are in `rr_templates`.
+
+Atlas network access is open to `0.0.0.0/0`, because Cloudflare Containers have no static egress
+address and nothing in the documentation offers one. The database user and TLS are the whole
+boundary.
