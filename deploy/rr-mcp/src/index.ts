@@ -1,0 +1,122 @@
+/**
+ * TheRoundRobin.Mcp, behind a Worker and a Durable Object.
+ *
+ * Every request goes to one named Durable Object, so one container serves the site rather than
+ * one per caller. The Durable Object starts the container on the first request, waits for its
+ * health endpoint, and forwards everything after that.
+ *
+ * Secrets never appear here. They are Worker secrets, set with `wrangler secret put`, and are
+ * handed to the container as environment variables when it starts.
+ */
+import { DurableObject } from "cloudflare:workers";
+
+const PORT = 8080;
+
+// How long the container stays up after the Durable Object goes quiet. Billing is per 10ms of
+// running time, so this is the dial between cost and cold starts. Five minutes keeps a working
+// session warm without paying for an idle night.
+const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
+
+interface Env {
+  MCP_CONTAINER: DurableObjectNamespace<McpContainer>;
+  RoundRobin__ApiBase: string;
+  RoundRobin__ContentKey: string;
+  RoundRobin__AuthToken: string;
+}
+
+export class McpContainer extends DurableObject<Env> {
+  private starting: Promise<void> | undefined;
+  private monitoring: Promise<void> | undefined;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const container = ctx.container;
+    if (container?.running) {
+      // The Durable Object can restart while its container keeps running; put the timeout back.
+      void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS));
+      this.observeExit();
+    }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    // One shared start, so a burst of requests does not start the container several times.
+    this.starting ??= this.startAndWaitForPort().finally(() => { this.starting = undefined; });
+    await this.starting;
+
+    const url = new URL(request.url);
+    url.protocol = "http:";
+    url.host = "container";
+    const forwarded = new Request(url, request);
+    forwarded.headers.delete("host");
+    return this.ctx.container!.getTcpPort(PORT).fetch(forwarded);
+  }
+
+  private async startAndWaitForPort(): Promise<void> {
+    const container = this.ctx.container!;
+    if (!container.running) {
+      container.start({
+        image: container.images.base,
+        // "basic" is 1/4 vCPU, 1 GiB, 4 GB disk. "lite" is 256 MiB, which ASP.NET Core will
+        // find tight. Raise this before reaching for anything cleverer if it runs short.
+        instance: "basic",
+        // The app reaches MongoDB Atlas (and, for the Admin, the API), so it needs the Internet.
+        enableInternet: true,
+        env: this.containerEnv(),
+      });
+    }
+    this.observeExit();
+    await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+
+    // running means startup was asked for, not that the server is listening. The docs are
+    // explicit about this, so the readiness probe is not optional.
+    const port = container.getTcpPort(PORT);
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try {
+        const response = await port.fetch("http://container/health", { signal: AbortSignal.timeout(1000) });
+        await response.body?.cancel();
+        if (response.ok) return;
+      } catch {
+        // Not listening yet. Only the probe is retried.
+      }
+      await scheduler.wait(200);
+    }
+    throw new Error("TheRoundRobin.Mcp did not become ready on port " + PORT);
+  }
+
+  private observeExit(): void {
+    if (this.monitoring) return;
+    this.monitoring = this.ctx.container!.monitor()
+      .then(() => console.log("Container exited"))
+      .catch((error: unknown) => console.error("Container failed:", error))
+      .finally(() => { this.monitoring = undefined; });
+    this.ctx.waitUntil(this.monitoring);
+  }
+
+  private containerEnv(): Record<string, string> {
+    const e = this.env as Record<string, unknown>;
+    const out: Record<string, string> = {};
+    // Only the names below cross into the container, and a missing one is left out rather than
+    // passed as "undefined", which ASP.NET Core would read as a real value.
+    for (const key of CONTAINER_ENV) {
+      const value = e[key];
+      if (typeof value === "string" && value.length > 0) out[key] = value;
+    }
+    return out;
+  }
+}
+
+const CONTAINER_ENV = [
+  "RoundRobin__ApiBase",
+  "RoundRobin__ContentKey",
+  // Without this the server refuses every request, which is deliberate: these tools write to
+  // the content queue and the server carries the ContentGeneration key.
+  "RoundRobin__AuthToken",
+] as const;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    // One named instance, so the site is one container rather than one per visitor.
+    const id = env.MCP_CONTAINER.idFromName("singleton");
+    return env.MCP_CONTAINER.get(id).fetch(request);
+  },
+} satisfies ExportedHandler<Env>;

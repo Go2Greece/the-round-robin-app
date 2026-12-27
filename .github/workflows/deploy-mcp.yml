@@ -1,0 +1,48 @@
+# TheRoundRobin.Mcp -> mcp.rr.proxy.com
+#
+# Only this project's paths trigger it, which is what keeps one repository from rebuilding four
+# Workers on every commit. The alternative is Cloudflare's own build watch paths, which do the
+# same job but are a dashboard setting per Worker; these live in the repository where a change
+# to them shows up in a diff.
+#
+# It runs on main only. Day-to-day work happens on branches, so nothing deploys until a merge.
+# Use "Run workflow" in the Actions tab to deploy by hand before then.
+name: Deploy mcp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'TheRoundRobin.Mcp/**'
+      - 'deploy/rr-mcp/**'
+      - '.github/workflows/deploy-mcp.yml'
+  workflow_dispatch:
+
+concurrency:
+  # One deployment of this Worker at a time; a newer commit supersedes an older one in the queue.
+  group: deploy-mcp
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Build before deploying. wrangler would find a compile error too, but only after it has
+      # spent minutes building an image, and the message is easier to read here.
+      - name: Build
+        run: dotnet build TheRoundRobin.Mcp/TheRoundRobin.Mcp.csproj -c Release
+
+      # wrangler builds the container image with Docker and pushes it to Cloudflare's registry
+      # (/containers/guides/image-management/), so this needs the Docker that ubuntu-latest has.
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: deploy/rr-mcp

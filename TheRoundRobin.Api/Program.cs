@@ -88,6 +88,12 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/", () => Results.Redirect("/api/health"));
 
+// The container readiness probe. Deliberately trivial and deliberately anonymous: it says
+// this process is listening, nothing more. A probe that touched Mongo would keep a
+// container out of service for a fault that has nothing to do with whether it can serve.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+
+
 // The unique index on slug is the real guard against two vendors sharing one.
 using (var scope = app.Services.CreateScope())
 {

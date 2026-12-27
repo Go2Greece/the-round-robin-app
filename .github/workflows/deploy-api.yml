@@ -1,0 +1,62 @@
+# TheRoundRobin.Api -> api.rr.proxy.com
+#
+# Only this project's paths trigger it, which is what keeps one repository from rebuilding four
+# Workers on every commit. The alternative is Cloudflare's own build watch paths, which do the
+# same job but are a dashboard setting per Worker; these live in the repository where a change
+# to them shows up in a diff.
+#
+# It runs on main only. Day-to-day work happens on branches, so nothing deploys until a merge.
+# Use "Run workflow" in the Actions tab to deploy by hand before then.
+name: Deploy api
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'TheRoundRobin.Api/**'
+      - 'deploy/rr-api/**'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+concurrency:
+  # One deployment of this Worker at a time; a newer commit supersedes an older one in the queue.
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Build before deploying. wrangler would find a compile error too, but only after it has
+      # spent minutes building an image, and the message is easier to read here.
+      - name: Build
+        run: dotnet build TheRoundRobin.Api/TheRoundRobin.Api.csproj -c Release
+
+      # The API is the only project with a test suite, and it needs a real MongoDB. Deploying a
+      # red build would put a broken API in front of the app, so the tests gate the deployment.
+      - name: Start MongoDB
+        run: docker run -d --name mongo -p 27017:27017 mongo:7
+
+      - name: Test
+        env:
+          Mongo__ConnectionString: mongodb://127.0.0.1:27017
+          Mongo__Database: Go2Greece_ci
+          ApiKeys__ReadOnly: ci-readonly-key
+          ApiKeys__ReadWrite: ci-readwrite-key
+          ApiKeys__ContentGeneration: ci-content-key
+        run: dotnet test TheRoundRobin.Api.Tests -c Release
+
+      # wrangler builds the container image with Docker and pushes it to Cloudflare's registry
+      # (/containers/guides/image-management/), so this needs the Docker that ubuntu-latest has.
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: deploy/rr-api

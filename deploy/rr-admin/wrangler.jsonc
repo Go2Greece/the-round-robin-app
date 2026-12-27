@@ -1,0 +1,40 @@
+// TheRoundRobin.Admin -> admin.rr.proxy.com
+//
+// A Cloudflare container is reachable only through a Durable Object, which is reachable only
+// through a Worker (/containers/concepts/architecture/). So this is a Worker whose one job is to
+// start the container and forward every request to it.
+//
+// scheduling_policy "durable_object" means the Durable Object chooses the image and instance
+// type when it starts the container, so instance_type does NOT belong here: Wrangler rejects it
+// for this policy. It is passed to start() in src/index.ts instead.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rr-admin",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  "containers": [
+    {
+      "class_name": "AdminContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          // Both paths are relative to THIS file. The context is the repository root because
+          // the Admin's build copies the renderer out of the MAUI project, and all three are
+          // kept the same so the three configs read alike.
+          "dockerfile": "../../TheRoundRobin.Admin/Dockerfile",
+          "build_context": "../.."
+        }
+      }
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [{ "name": "ADMIN_CONTAINER", "class_name": "AdminContainer" }]
+  },
+
+  "exports": {
+    "AdminContainer": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

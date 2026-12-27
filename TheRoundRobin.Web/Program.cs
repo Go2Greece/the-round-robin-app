@@ -14,4 +14,10 @@ app.UseStaticFiles();
 app.UseRouting();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
+// The container readiness probe. Deliberately trivial and deliberately anonymous: it says
+// this process is listening, nothing more. A probe that touched Mongo would keep a
+// container out of service for a fault that has nothing to do with whether it can serve.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+
+
 app.Run();

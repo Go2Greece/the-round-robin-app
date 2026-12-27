@@ -19,59 +19,75 @@ has been touched and nothing has been bought.
 | GitHub Actions needs an API token with the **`Edit Cloudflare Workers`** permission policy, plus `CLOUDFLARE_ACCOUNT_ID`. | `/workers/ci-cd/external-cicd/github-actions/` |
 | **Remote MCP uses Streamable HTTP with OAuth. stdio is explicitly the *local*, same-machine transport.** | `/agents/model-context-protocol/` |
 
-## The one place the intended structure does not work
+## The MCP server: what was done about it
 
-`TheRoundRobin.Mcp` **cannot be deployed to `mcp.rr.proxy.com` as it stands.** It is a stdio
-process: a client starts it and talks to it over standard input and output. The documentation is
-explicit that stdio is for clients and servers on the same machine, and that a remote server
-speaks Streamable HTTP and authorises with OAuth. Hosting it is not configuration, it is a
-rewrite: a new HTTP transport, an OAuth provider, and a per-user authorisation story that does
-not exist yet.
+Graham's call, asked twice: all four projects go to a hostname, the MCP included. So rather than
+host the stdio server, which cannot work, the server was **given a second transport**.
 
-**Recommendation: leave the MCP server local and give it the hosted API's address.** It already
-works that way. `RoundRobin__ApiBase` becomes `https://api.rr.proxy.com` and nothing else
-changes. It runs on the machine of whoever is authoring lessons, which is the right place for it:
-it holds the ContentGeneration key, and that key should not be sitting on a public hostname.
+It now runs either way from the same project. `RoundRobin__Transport=http` starts it as an
+ASP.NET Core app serving Streamable HTTP, which is the transport a remote MCP client speaks;
+anything else starts it on stdio exactly as before. The local setup is untouched and was
+re-tested after the change.
 
-That drops the deployment from four projects to three.
+**It is behind a bearer token, and this is the part to keep an eye on.** The tools behind that
+hostname create lessons, and the server carries the ContentGeneration key, so whoever can reach
+it can write to the content queue. The protocol's answer, and Cloudflare's, is OAuth with a
+token per user that can be withdrawn. This has one shared secret that cannot be revoked without
+a redeploy. It is the floor, not the finished answer. With no token set the server refuses every
+request rather than running open, because an unset secret is far likelier to be a mistake than a
+decision.
+
+Measured, in the built container: `/health` answers 200 without a token so the readiness probe
+works, and every other path answers 401 without one and 200 with it.
 
 ## The shape of each deployment
 
-Each deployed project becomes a Worker in front of a Durable Object in front of a container
-running the ASP.NET Core app. That is the only route Cloudflare offers; the Worker is not
-optional.
+Each project becomes a Worker in front of a Durable Object in front of a container running the
+ASP.NET Core app. That is the only route Cloudflare offers; the Worker is not optional.
 
 ```
   api.rr.proxy.com   -> Worker -> Durable Object -> container: TheRoundRobin.Api
   admin.rr.proxy.com -> Worker -> Durable Object -> container: TheRoundRobin.Admin
+  mcp.rr.proxy.com   -> Worker -> Durable Object -> container: TheRoundRobin.Mcp
   rr.proxy.com       -> Worker -> Durable Object -> container: TheRoundRobin.Web
 ```
 
-Three Workers, three containers, one repository, one solution. `TheRoundRobin` (the MAUI app) and
+Four Workers, four containers, one repository, one solution. `TheRoundRobin` (the MAUI app) and
 `TheRoundRobin.Api.Tests` are never built into any image.
 
 **One packaging catch.** `TheRoundRobin.Admin.csproj` copies `core.js`, the templates, `app.css`
 and the Fira fonts out of `TheRoundRobin/Resources/Raw` at build time, for the lesson preview.
-There is no ProjectReference, so this is invisible to the solution graph, but the Admin's Docker
-build context has to include that folder or the preview silently falls back (it warns, it does not
-fail). The MAUI project is still not deployed; some of its files travel with the Admin.
+There is no ProjectReference, so this is invisible to the solution graph. Two things follow, and
+both are done: the Admin's Docker build context is the repository root, and its workflow watches
+`TheRoundRobin/Resources/Raw/**` as well as its own folder, so a new template cannot be live in
+the app and stale in the preview.
 
-## What I can do without you
+## Done, and proved by running it
 
-1. A `Dockerfile` per deployed project: multi-stage, SDK image to build, ASP.NET runtime to run,
-   `--platform=linux/amd64`, non-root, listening on the port the container expects.
-2. A `.dockerignore` per project, so build contexts stay small and the MAUI and test projects
-   never enter an image.
-3. A Worker and its configuration per project, with the container binding, instance type and
-   sleep timeout.
-4. GitHub Actions workflows, one per project, each with a `paths:` filter so only the changed
-   project rebuilds. This is the alternative to dashboard build watch paths and it lives in the
-   repository where it can be reviewed in a diff.
-5. Health endpoints and a readiness check, since the docs warn that `running` turns true before
-   the process accepts traffic.
-6. Configuration moved off user secrets onto environment variables and Workers secrets, with the
-   connection string and the three API keys named but never valued in the repository.
-7. A local `docker build` of each image to prove it compiles and starts before you ever deploy.
+1. **Four Dockerfiles**, one per project: multi-stage, `linux/amd64`, non-root, port 8080.
+   All four build. The API's and the MCP's would not build in the authoring container because of
+   a TLS fault in its own package proxy, so they were built again with that container's CA
+   installed, which proved the Dockerfiles themselves are sound. Neither workaround is in the
+   committed files; GitHub Actions has clean Internet and needs none.
+2. **`.dockerignore`** at the repository root, excluding the MAUI project (bar the Resources/Raw
+   the Admin needs) and the test project from every image.
+3. **Four Workers**, in `deploy/rr-api`, `rr-admin`, `rr-web`, `rr-mcp`. Each starts its
+   container, waits for `/health`, and forwards. One named Durable Object instance per site, so a
+   site is one container and not one per visitor.
+4. **Four GitHub Actions workflows**, each with its own `paths:` filter. On `main` only, plus
+   manual dispatch, so nothing deploys off a working branch. The API's runs the 105 tests against
+   a MongoDB service container first and will not deploy a red build.
+5. **`/health` on all four apps.** The docs warn that `running` turns true before the server is
+   listening, so the probe is not optional. The MCP's needed an exemption inside the token
+   middleware rather than ahead of it: measured, it answered 401 until that was fixed, which
+   would have left the container never ready.
+6. **Configuration by environment variable.** The Worker passes only named variables into the
+   container and drops any that are unset, rather than passing the string "undefined" for
+   ASP.NET Core to read as a real value. No secret is in the repository.
+
+**Measured, locally, in the built images:** the API answers `/health` and serves the six vendors
+from MongoDB; the Web answers; the Admin image carries the renderer copied from the MAUI project;
+the MCP answers `/health` without a token and 401/200 without and with one.
 
 ## What only you can do
 

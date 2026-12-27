@@ -1,0 +1,26 @@
+# The build context is the repository root, because the Admin's build copies the renderer out
+# of the MAUI project. Everything that does not belong in an image is named here instead.
+
+# Never in an image: the Android app and the test project.
+TheRoundRobin/**
+!TheRoundRobin/Resources/Raw/**
+TheRoundRobin.Api.Tests/**
+
+# Build output and caches.
+**/bin/
+**/obj/
+**/.vs/
+**/node_modules/
+
+# Local and secret things.
+.git/
+.github/
+.mcp.json
+**/*.user
+**/Password*.txt
+**/appsettings.Development.json
+
+# Documentation and database scripts: useful in the repository, dead weight in an image.
+*.md
+database/**
+deploy/**
