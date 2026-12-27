@@ -63,6 +63,12 @@ dotnet user-secrets --project TheRoundRobin.Api set "ApiKeys:ContentGeneration" 
 
 ## Registering it with Claude Code
 
+There is no URL. An MCP server over stdio is a command Claude Code starts and talks to on its
+standard input and output, not something listening on a port, so what you register is the command
+and its two environment variables. The API it calls *is* on a port, and `RoundRobin__ApiBase` is
+where you say so.
+
+
 Build it first:
 
 ```
@@ -80,7 +86,7 @@ configuration. Replace the key with your own; **do not commit a file containing 
       "args": [
         "run",
         "--project",
-        "C:\\dev\\the-round-robin-app\\TheRoundRobin.Mcp",
+        "C:\\Users\\<you>\\source\\repos\\the-round-robin-app\\TheRoundRobin.Mcp",
         "--no-build"
       ],
       "env": {
@@ -95,7 +101,7 @@ configuration. Replace the key with your own; **do not commit a file containing 
 Or register it from the command line:
 
 ```
-claude mcp add the-round-robin --env RoundRobin__ApiBase=http://localhost:5080 --env RoundRobin__ContentKey=<the key> -- dotnet run --project C:\dev\the-round-robin-app\TheRoundRobin.Mcp --no-build
+claude mcp add the-round-robin --env RoundRobin__ApiBase=http://localhost:5080 --env RoundRobin__ContentKey=<the key> -- dotnet run --project C:\Users\<you>\source\repos\the-round-robin-app\TheRoundRobin.Mcp --no-build
 ```
 
 The API must be running for the tools to answer.

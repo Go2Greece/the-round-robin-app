@@ -21,6 +21,14 @@ namespace TheRoundRobin.Mcp.Tools;
 [McpServerToolType]
 public static class LessonTools
 {
+    // A parameter the description calls optional must carry a C# default, or the generated JSON
+    // Schema lists it as required and a model that leaves it out gets "An error occurred invoking
+    // ..." instead of the default the description promised. Six of these tools said "Optional" or
+    // "Default 20" and demanded the argument anyway; calling list_pending_insights with no
+    // arguments failed outright. Every one of them already handled the unset value in its body,
+    // so only the signatures were wrong. CancellationToken takes a default too, because C# needs
+    // every optional parameter to come after the required ones and it sits last.
+
     [McpServerTool(Name = "list_vendors")]
     [Description("The vendors a lesson can be written for. Use the slug when creating or filtering.")]
     public static Task<string> ListVendors(RoundRobinApi api, CancellationToken ct) =>
@@ -39,11 +47,11 @@ public static class LessonTools
         [Description("The lesson title a subscriber will read.")] string title,
         [Description("The animation template, e.g. \"connection-flow\". Needed unless queue is false.")] string template,
         [Description("The brief: what the lesson must teach and what the animation should show. This is the single biggest influence on what gets written, so be specific.")] string privateInstructions,
-        [Description("The product or module, e.g. \"LTM\". Optional.")] string? product,
-        [Description("A one-line description subscribers can see. Optional.")] string? publicDescription,
-        [Description("Target length in seconds, 10 to 600. Optional; 60 to 90 is usual.")] int durationSeconds,
-        [Description("False to leave it as a draft for a person to look at instead of queuing it. Default true.")] bool queue,
-        CancellationToken ct) =>
+        [Description("The product or module, e.g. \"LTM\". Optional.")] string? product = null,
+        [Description("A one-line description subscribers can see. Optional.")] string? publicDescription = null,
+        [Description("Target length in seconds, 10 to 600. Optional; 60 to 90 is usual.")] int durationSeconds = 0,
+        [Description("False to leave it as a draft for a person to look at instead of queuing it. Default true.")] bool queue = true,
+        CancellationToken ct = default) =>
         Call(api.PostAsync("api/content/insights", new
         {
             Vendor = vendor,
@@ -62,8 +70,8 @@ public static class LessonTools
         "private instructions. Claim one with claim_insight before working on it.")]
     public static Task<string> ListPending(
         RoundRobinApi api,
-        [Description("How many to return. Default 20.")] int limit,
-        CancellationToken ct) =>
+        [Description("How many to return. Default 20.")] int limit = 0,
+        CancellationToken ct = default) =>
         Call(api.GetAsync($"api/content/pending?limit={Clamp(limit)}", ct));
 
     [McpServerTool(Name = "list_revision_requests")]
@@ -72,8 +80,8 @@ public static class LessonTools
         "what to put right, and the content that was rejected, so a revision can start from it.")]
     public static Task<string> ListRevisions(
         RoundRobinApi api,
-        [Description("How many to return. Default 20.")] int limit,
-        CancellationToken ct) =>
+        [Description("How many to return. Default 20.")] int limit = 0,
+        CancellationToken ct = default) =>
         Call(api.GetAsync($"api/content/revisions?limit={Clamp(limit)}", ct));
 
     [McpServerTool(Name = "get_insight")]
@@ -95,8 +103,8 @@ public static class LessonTools
         RoundRobinApi api,
         [Description("The lesson's id.")] string insightId,
         [Description("Who is claiming it, e.g. \"claude-code\". Must be given again when submitting.")] string claimedBy,
-        [Description("How long to hold it, in minutes. Default 30.")] int minutes,
-        CancellationToken ct) =>
+        [Description("How long to hold it, in minutes. Default 30.")] int minutes = 0,
+        CancellationToken ct = default) =>
         Call(api.PostAsync($"api/content/insights/{Uri.EscapeDataString(insightId)}/claim",
             new { ClaimedBy = claimedBy, Minutes = minutes <= 0 ? 30 : Math.Min(minutes, 240) }, ct));
 
@@ -151,9 +159,9 @@ public static class LessonTools
         [Description("The animation content, matching the template's schema.")] JsonNode content,
         [Description("The teaching paragraphs shown under the animation. At least one, none blank.")] string[] body,
         [Description("The real length in seconds; should match content.duration.")] int durationSeconds,
-        [Description("Optional further reading label, e.g. \"K7208, Overview of the OneConnect profile\".")] string? furtherLabel,
-        [Description("Optional further reading URL.")] string? furtherUrl,
-        CancellationToken ct) =>
+        [Description("Optional further reading label, e.g. \"K7208, Overview of the OneConnect profile\".")] string? furtherLabel = null,
+        [Description("Optional further reading URL.")] string? furtherUrl = null,
+        CancellationToken ct = default) =>
         Call(api.PostAsync($"api/content/insights/{Uri.EscapeDataString(insightId)}/submit", new
         {
             ClaimedBy = claimedBy,
