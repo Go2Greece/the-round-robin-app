@@ -48,6 +48,7 @@ public static class LessonTools
         [Description("The animation template, e.g. \"connection-flow\". Needed unless queue is false.")] string template,
         [Description("The brief: what the lesson must teach and what the animation should show. This is the single biggest influence on what gets written, so be specific.")] string privateInstructions,
         [Description("The product or module, e.g. \"LTM\". Optional.")] string? product = null,
+        [Description("The lesson's slug, its id in the app and in a URL. Optional: left out, it is made from the vendor and the title. Lower-case letters, digits and single hyphens; it is given the vendor prefix if it has none.")] string? slug = null,
         [Description("A one-line description subscribers can see. Optional.")] string? publicDescription = null,
         [Description("Target length in seconds, 10 to 600. Optional; 60 to 90 is usual.")] int durationSeconds = 0,
         [Description("False to leave it as a draft for a person to look at instead of queuing it. Default true.")] bool queue = true,
@@ -56,6 +57,7 @@ public static class LessonTools
         {
             Vendor = vendor,
             Title = title,
+            Slug = slug,
             Template = template,
             PrivateInstructions = privateInstructions,
             Product = product,

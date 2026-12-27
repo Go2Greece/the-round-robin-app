@@ -91,8 +91,13 @@ public sealed class MongoInsightAdminStore(
                     ["publishDate"] = 1, ["durationSeconds"] = 1, ["durationLabel"] = 1,
                     ["status"] = 1, ["template"] = 1, ["updatedAt"] = 1, ["version"] = 1,
                     ["claimExpiresAt"] = 1,
-                    ["hasContent"] = new BsonDocument("$gt", new BsonArray
-                        { new BsonDocument("$type", "$content"), BsonNull.Value })
+                    // $type of a field that is not there returns the STRING "missing", and in
+                    // BSON order a string sorts above null, so comparing it with $gt against null
+                    // was true for every lesson including the ones with no content at all. A
+                    // brief straight from create_insight showed Has content in the Lessons list.
+                    // Compare against the sentinel the operator actually returns instead.
+                    ["hasContent"] = new BsonDocument("$ne", new BsonArray
+                        { new BsonDocument("$type", "$content"), "missing" })
                 })
             },
             ["byStatus"] = new BsonArray

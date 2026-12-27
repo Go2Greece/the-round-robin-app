@@ -314,3 +314,25 @@ Bigger pieces. Each is a project rather than a task.
 - [ ] **The Cloudflare deployment.** No Dockerfile, no Worker.
 - [ ] **A privacy policy and terms.** The text in the app is placeholder.
 - [ ] **A proper mascot.** The robin is a code-drawn placeholder.
+
+## Rich text in the lesson body
+
+*Asked for on 27 December 2026.* Graham wants to bold, italicise and colour words in the
+paragraphs under the diagram on the mobile screen.
+
+Today `body` is an array of plain strings and the app writes each one into the DOM as text, so
+there is no markup and nothing to style. Storing HTML is the wrong answer for the same reason
+templates do not ship HTML: it would have to be trusted, and it reaches the phone.
+
+Blocked on Graham's call on two things:
+- **How far the formatting goes.** Bold and italic are easy. Colour is the question: a free
+  choice of any colour will not survive dark mode and will not match the palette, so the
+  likely answer is a small fixed set of named roles (say `warn`, `key`, `muted`) that map onto
+  the palette and have a dark-mode value each.
+- **How the author types it.** A convention in the string (`**bold**`, `_italic_`, something
+  like `[key]word[/key]`) parsed by the app, or structured runs in the document. The first is
+  easier to type in the Admin and easier for the MCP to produce; the second is unambiguous.
+
+Whichever is chosen it needs: a parser in the app's renderer that emits elements rather than
+HTML, CSS for the roles in both modes, an editor control in the Lesson Editor, and the same
+vocabulary published to the MCP so a generated lesson can use it.
