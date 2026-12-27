@@ -19,9 +19,9 @@ builder.Services.AddSingleton<IInsightAdminStore, MongoInsightAdminStore>();
 builder.Services.AddSingleton<IInsightRevisionStore, MongoInsightRevisionStore>();
 builder.Services.AddSingleton<ISettingsStore, MongoSettingsStore>();
 
-// Every animation template the API knows. Adding one means adding an ITemplateSchema here.
-builder.Services.AddSingleton<ITemplateSchema, ConnectionFlowSchema>();
-builder.Services.AddSingleton<ITemplateSchema, WorkedTableSchema>();
+// Every animation template the API knows, read from rr_templates. Adding one is a new document
+// in that collection: no code here, no deployment, no app release.
+builder.Services.AddSingleton<ITemplateSource, MongoTemplateSource>();
 builder.Services.AddSingleton<TemplateRegistry>();
 builder.Services.AddSingleton<IUserAlertStore, MongoUserAlertStore>();
 

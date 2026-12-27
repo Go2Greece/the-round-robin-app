@@ -46,6 +46,8 @@ builder.Services.AddScoped<AdminApiClient>();
 builder.Services.AddScoped<VendorApiClient>();
 builder.Services.AddScoped<LegalDocumentApiClient>();
 builder.Services.AddScoped<SettingsApiClient>();
+// The preview draws with whatever rr_templates holds, so it needs the template list too.
+builder.Services.AddScoped<TemplateApiClient>();
 builder.Services.AddScoped<AlertApiClient>();
 builder.Services.AddScoped<InsightApiClient>();
 

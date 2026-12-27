@@ -1,0 +1,64 @@
+{
+  "name": "sequence-ladder",
+  "version": 1,
+  "summary": "Two to four parties across the top with messages stepping down between them, for an exchange where the order of the steps is the lesson.",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "sequence-ladder",
+    "type": "object",
+    "required": ["duration", "lanes", "messages", "captions", "parts"],
+    "properties": {
+      "duration": { "type": "number", "exclusiveMinimum": 0 },
+      "lanes": {
+        "type": "array", "minItems": 2, "maxItems": 5,
+        "description": "The parties across the top. Four or five switch to a tighter type size.",
+        "items": {
+          "type": "object", "required": ["id", "name"],
+          "properties": {
+            "id": { "type": "string", "description": "Messages refer to a party by this id." },
+            "name": { "type": "string" },
+            "note": { "type": "string", "description": "Keep short: at five lanes a long host name breaks mid-word." },
+            "appearAt": { "type": "number", "minimum": 0 }
+          }
+        }
+      },
+      "messages": {
+        "type": "array", "minItems": 1, "maxItems": 10,
+        "items": {
+          "type": "object", "required": ["from", "to", "label", "at", "settleAt"],
+          "properties": {
+            "from": { "type": "string" }, "to": { "type": "string" },
+            "label": { "type": "string" },
+            "at": { "type": "number", "minimum": 0 }, "settleAt": { "type": "number", "minimum": 0 },
+            "emphasis": { "type": "boolean" },
+            "note": { "type": "string" }, "noteUntil": { "type": "number", "minimum": 0 }
+          }
+        }
+      },
+      "captions": {
+        "type": "array", "minItems": 1,
+        "items": {
+          "type": "object", "required": ["at", "text"],
+          "properties": { "at": { "type": "number", "minimum": 0 }, "text": { "type": "string" } }
+        }
+      },
+      "parts": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 } }
+    }
+  },
+  "rules": [
+    { "kind": "reference", "path": "messages[].from", "fromPath": "lanes[].id",
+      "message": "A message's from must be the id of one of content.lanes." },
+    { "kind": "reference", "path": "messages[].to", "fromPath": "lanes[].id",
+      "message": "A message's to must be the id of one of content.lanes." },
+    { "kind": "compare", "path": "messages[]", "left": "settleAt", "op": ">", "right": "at",
+      "message": "A message's settleAt must be strictly greater than its at." },
+    { "kind": "range", "path": "messages[].at", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "range", "path": "messages[].settleAt", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "ascending", "path": "captions[].at", "strict": true, "message": "captions must be ascending." },
+    { "kind": "startsAt", "path": "captions[].at", "value": 0, "message": "The first caption must be at 0." },
+    { "kind": "ascending", "path": "parts[]", "strict": true, "message": "parts must be ascending." },
+    { "kind": "startsAt", "path": "parts[]", "value": 0, "message": "parts must start at 0." }
+  ]
+}

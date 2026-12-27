@@ -1,0 +1,63 @@
+{
+  "name": "worked-table",
+  "version": 1,
+  "summary": "One example at the top, a table of candidates compared column by column, and timed steps that knock candidates out one at a time.",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "worked-table",
+    "type": "object",
+    "required": ["duration", "columns", "rows", "steps"],
+    "properties": {
+      "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Required: the length of the animation in seconds." },
+      "exampleLabel": { "type": "string" },
+      "example": {
+        "type": "array",
+        "description": "The worked example along the top: one label and value per column.",
+        "items": {
+          "type": "object", "required": ["label", "value"],
+          "properties": { "label": { "type": "string" }, "value": { "type": "string" } }
+        }
+      },
+      "tableLabel": { "type": "string" },
+      "columns": { "type": "array", "minItems": 1, "items": { "type": "string" },
+        "description": "Required: the column headings. Step N compares column N." },
+      "columnWidths": { "type": "array", "items": { "type": "string" },
+        "description": "Optional, one per column, e.g. \"1fr\" or \"44px\"." },
+      "nameWidth": { "type": "string" },
+      "winLabel": { "type": "string" },
+      "rows": {
+        "type": "array", "minItems": 2,
+        "items": {
+          "type": "object", "required": ["name", "cells"],
+          "properties": {
+            "name": { "type": "string" },
+            "cells": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "outAt": { "type": ["number", "null"], "minimum": 1,
+              "description": "The step that knocks this row out. The row that wins has null." }
+          }
+        }
+      },
+      "steps": {
+        "type": "array", "minItems": 1,
+        "items": {
+          "type": "object", "required": ["at", "caption"],
+          "properties": { "at": { "type": "number", "minimum": 0 }, "caption": { "type": "string" } }
+        }
+      }
+    }
+  },
+  "rules": [
+    { "kind": "countWhere", "path": "rows[]", "field": "outAt", "max": 1,
+      "message": "More than one row has no outAt, but only one can win." },
+    { "kind": "countWhere", "path": "rows[]", "field": "outAt", "min": 1,
+      "message": "Every row is knocked out, so nothing wins. Exactly one row must have outAt: null." },
+    { "kind": "sameLength", "path": "rows[].cells", "fromPath": "columns[]",
+      "message": "Each row needs one cell per column." },
+    { "kind": "ascending", "path": "steps[].at", "strict": true,
+      "message": "steps must be in ascending order of time." },
+    { "kind": "startsAt", "path": "steps[].at", "value": 0,
+      "message": "The first step must be at 0." },
+    { "kind": "range", "path": "steps[].at", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." }
+  ]
+}

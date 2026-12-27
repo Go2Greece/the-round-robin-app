@@ -1,0 +1,77 @@
+{
+  "name": "hub-and-spokes",
+  "version": 1,
+  "summary": "A hub on the left that does the asking, two to four servers held still down the right, and numbered exchanges fanning out to each in turn.",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "hub-and-spokes",
+    "type": "object",
+    "required": ["duration", "hub", "spokes", "messages", "captions", "parts"],
+    "properties": {
+      "duration": { "type": "number", "exclusiveMinimum": 0 },
+      "far": {
+        "type": "object", "required": ["id", "name"],
+        "description": "Optional second party further left: whoever set the hub off and then waits.",
+        "properties": {
+          "id": { "type": "string" }, "name": { "type": "string" },
+          "note": { "type": "string" }, "appearAt": { "type": "number", "minimum": 0 }
+        }
+      },
+      "hub": {
+        "type": "object", "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" }, "name": { "type": "string" },
+          "note": { "type": "string" }, "appearAt": { "type": "number", "minimum": 0 }
+        }
+      },
+      "spokes": {
+        "type": "array", "minItems": 2, "maxItems": 4,
+        "items": {
+          "type": "object", "required": ["id", "name"],
+          "properties": {
+            "id": { "type": "string" }, "name": { "type": "string" },
+            "note": { "type": "string" }, "appearAt": { "type": "number", "minimum": 0 }
+          }
+        }
+      },
+      "messages": {
+        "type": "array", "minItems": 1, "maxItems": 12,
+        "items": {
+          "type": "object", "required": ["from", "to", "label", "at", "settleAt"],
+          "properties": {
+            "from": { "type": "string" }, "to": { "type": "string" },
+            "label": { "type": "string" },
+            "step": { "type": "number", "minimum": 1, "description": "The number shown in a badge beside the wire." },
+            "at": { "type": "number", "minimum": 0 }, "settleAt": { "type": "number", "minimum": 0 },
+            "emphasis": { "type": "boolean" },
+            "note": { "type": "string" }, "noteUntil": { "type": "number", "minimum": 0 }
+          }
+        }
+      },
+      "captions": {
+        "type": "array", "minItems": 1,
+        "items": {
+          "type": "object", "required": ["at", "text"],
+          "properties": { "at": { "type": "number", "minimum": 0 }, "text": { "type": "string" } }
+        }
+      },
+      "parts": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 } }
+    }
+  },
+  "rules": [
+    { "kind": "reference", "path": "messages[].from", "fromPath": "hub.id, far.id, spokes[].id",
+      "message": "A message's from must be the hub, the far party, or one of the spokes." },
+    { "kind": "reference", "path": "messages[].to", "fromPath": "hub.id, far.id, spokes[].id",
+      "message": "A message's to must be the hub, the far party, or one of the spokes." },
+    { "kind": "compare", "path": "messages[]", "left": "settleAt", "op": ">", "right": "at",
+      "message": "A message's settleAt must be strictly greater than its at." },
+    { "kind": "range", "path": "messages[].at", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "range", "path": "messages[].settleAt", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "ascending", "path": "captions[].at", "strict": true, "message": "captions must be ascending." },
+    { "kind": "startsAt", "path": "captions[].at", "value": 0, "message": "The first caption must be at 0." },
+    { "kind": "ascending", "path": "parts[]", "strict": true, "message": "parts must be ascending." },
+    { "kind": "startsAt", "path": "parts[]", "value": 0, "message": "parts must start at 0." }
+  ]
+}

@@ -93,7 +93,13 @@
     load: function () {
       if (typeof fetch !== 'function') { RR.source.note = 'This browser cannot call the API.'; return Promise.reject(new Error('no fetch')); }
       var vendors, heads, alerts, fullDocs;
-      return Promise.all([get('/api/vendors'), get('/api/insights?limit=200'), get('/api/alerts')]).then(function (r) {
+      // Templates are fetched alongside the content and must land first: a lesson whose template
+      // is not registered is dropped below, so downloading the content before the template it
+      // needs would hide the very lessons a new template was added for.
+      var templates = RR.templatesRemote ? RR.templatesRemote.refresh(get) : Promise.resolve(null);
+      return templates.then(function () {
+        return Promise.all([get('/api/vendors'), get('/api/insights?limit=200'), get('/api/alerts')]);
+      }).then(function (r) {
         vendors = r[0]; heads = r[1]; alerts = r[2];
         if (!vendors.length) throw new Error('the API answered but has no vendors');
         return Promise.all(heads.slice(0, RR.config.maxFullInsights).map(function (h) {

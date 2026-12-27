@@ -38,16 +38,26 @@ public interface ITemplateSchema
     IReadOnlyList<TemplateProblem> Validate(BsonDocument? content);
 }
 
-/// <summary>Every template the API knows about.</summary>
-public sealed class TemplateRegistry(IEnumerable<ITemplateSchema> schemas)
+/// <summary>
+/// Every animation template the API knows about, read from the database on demand.
+///
+/// <para>
+/// This used to be handed a fixed set of C# classes through dependency injection, which meant the
+/// list of templates was decided at compile time and adding one needed a deployment. It now asks
+/// a source, so the answer can change while the API is running.
+/// </para>
+/// </summary>
+public sealed class TemplateRegistry(ITemplateSource source)
 {
-    private readonly Dictionary<string, ITemplateSchema> _byName =
-        schemas.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, ITemplateSchema> ByName() =>
+        source.Current()
+              .GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+              .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-    public IReadOnlyCollection<ITemplateSchema> All => _byName.Values;
+    public IReadOnlyCollection<ITemplateSchema> All => [.. source.Current()];
 
     public ITemplateSchema? Find(string? name) =>
-        name is not null && _byName.TryGetValue(name.Trim(), out var s) ? s : null;
+        name is not null && ByName().TryGetValue(name.Trim(), out var s) ? s : null;
 
     public bool Knows(string? name) => Find(name) is not null;
 
@@ -60,7 +70,7 @@ public sealed class TemplateRegistry(IEnumerable<ITemplateSchema> schemas)
         var schema = Find(template);
         return schema is null
             ? [new TemplateProblem("template", $"\"{template}\" is not a template this API knows. " +
-                $"Known templates: {string.Join(", ", _byName.Keys.Order())}.")]
+                $"Known templates: {string.Join(", ", ByName().Keys.Order())}.")]
             : schema.Validate(content);
     }
 }

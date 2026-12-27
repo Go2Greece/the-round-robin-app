@@ -1,0 +1,110 @@
+{
+  "name": "connection-flow",
+  "version": 1,
+  "summary": "Clients on the left, a proxy in the middle, one server on the right, with timed packets and captions.",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "connection-flow",
+    "type": "object",
+    "required": ["duration", "labels", "clients", "proxy", "server", "packets", "captions", "parts"],
+    "properties": {
+      "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Required: the length of the animation in seconds." },
+      "labels": {
+        "type": "object", "required": ["client", "server", "showAt"],
+        "properties": {
+          "client": { "type": "string" }, "server": { "type": "string" },
+          "showAt": { "type": "number", "minimum": 0, "description": "Required: when the two side labels fade in." }
+        }
+      },
+      "clients": {
+        "type": "array", "minItems": 1,
+        "description": "Required: at least one client. They are laid out top to bottom on the left.",
+        "items": {
+          "type": "object", "required": ["id", "name", "address", "appearAt", "link", "active"],
+          "properties": {
+            "id": { "type": "string", "description": "Required: packets refer to a client by this id." },
+            "name": { "type": "string" }, "address": { "type": "string" },
+            "appearAt": { "type": "number", "minimum": 0 },
+            "link": {
+              "type": "object", "required": ["startAt", "upAt"],
+              "properties": { "startAt": { "type": "number", "minimum": 0 }, "upAt": { "type": "number", "minimum": 0 } }
+            },
+            "active": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }
+          }
+        }
+      },
+      "proxy": {
+        "type": "object", "required": ["name", "listener", "profile", "appearAt", "idleFrom"],
+        "properties": {
+          "name": { "type": "string", "description": "Required: the bold line in the appliance header." },
+          "listener": { "type": "string", "description": "Required: the virtual server and port, e.g. vs_web :443." },
+          "profile": { "type": "string" },
+          "appearAt": { "type": "number", "minimum": 0 },
+          "idleFrom": { "type": "number", "minimum": 0 },
+          "processing": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+          "profileHighlight": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } }
+        }
+      },
+      "server": {
+        "type": "object", "required": ["name", "address", "appearAt", "link", "noteFrom", "noteIdle", "noteBusy"],
+        "properties": {
+          "name": { "type": "string" }, "address": { "type": "string" },
+          "appearAt": { "type": "number", "minimum": 0 },
+          "link": {
+            "type": "object", "required": ["startAt", "upAt"],
+            "properties": { "startAt": { "type": "number", "minimum": 0 }, "upAt": { "type": "number", "minimum": 0 } }
+          },
+          "inUse": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+          "highlight": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+          "noteFrom": { "type": "number", "minimum": 0 },
+          "noteIdle": { "type": "string" }, "noteBusy": { "type": "string" }
+        }
+      },
+      "packets": {
+        "type": "array",
+        "items": {
+          "type": "object", "required": ["link", "dir", "label", "start", "end"],
+          "properties": {
+            "link": { "type": "string", "description": "Required: \"server\", or the id of one of content.clients." },
+            "dir": { "type": "string", "enum": ["in", "out"], "description": "Required: \"in\" (towards the proxy) or \"out\" (away from it)." },
+            "label": { "type": "string" },
+            "start": { "type": "number", "minimum": 0 }, "end": { "type": "number", "minimum": 0 }
+          }
+        }
+      },
+      "captions": {
+        "type": "array", "minItems": 1,
+        "items": {
+          "type": "object", "required": ["at", "text"],
+          "properties": { "at": { "type": "number", "minimum": 0 }, "text": { "type": "string" } }
+        }
+      },
+      "parts": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 } },
+      "summary": { "type": "object" }
+    }
+  },
+  "rules": [
+    { "kind": "reference", "path": "packets[].link", "allowed": ["server"], "fromPath": "clients[].id",
+      "message": "A packet's link must be \"server\" or an id present in content.clients." },
+    { "kind": "compare", "path": "packets[]", "left": "end", "op": ">", "right": "start",
+      "message": "A packet's end must be strictly greater than its start; equal values make the renderer divide by zero." },
+    { "kind": "noOverlap", "path": "packets[]", "start": "start", "end": "end",
+      "message": "Only one packet is drawn at any instant; do not overlap them." },
+    { "kind": "range", "path": "packets[].start", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "range", "path": "packets[].end", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "range", "path": "captions[].at", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "range", "path": "parts[]", "min": 0, "maxPath": "duration",
+      "message": "Every time is in seconds and must be between 0 and content.duration." },
+    { "kind": "ascending", "path": "captions[].at", "strict": true,
+      "message": "captions must be in ascending order." },
+    { "kind": "startsAt", "path": "captions[].at", "value": 0,
+      "message": "The first caption must be at 0." },
+    { "kind": "ascending", "path": "parts[]", "strict": true,
+      "message": "parts must be ascending." },
+    { "kind": "startsAt", "path": "parts[]", "value": 0,
+      "message": "parts must start at 0." }
+  ]
+}

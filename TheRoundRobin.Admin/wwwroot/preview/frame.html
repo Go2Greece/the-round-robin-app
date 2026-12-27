@@ -45,6 +45,35 @@
 <script src="app/js/core.js"></script>
 <script src="app/js/connection-flow.js"></script>
 <script src="app/js/worked-table.js"></script>
+<script src="app/js/sequence-ladder.js"></script>
+<script src="app/js/hub-and-spokes.js"></script>
+<script>
+/* Templates come from rr_templates, the same list the app downloads. The copies above are only a
+   floor for when the API cannot be reached; whatever the database holds is installed over them,
+   so a template added minutes ago previews here with nothing rebuilt. This used to name two
+   templates and could therefore only ever show two. */
+window.RR = window.RR || {}; RR.templates = RR.templates || {};
+window.__templatesReady = fetch('/admin/preview-templates', { credentials: 'same-origin' })
+  .then(function (r) { return r.ok ? r.json() : { templates: [] }; })
+  .then(function (d) {
+    (d.templates || []).forEach(function (t) {
+      try {
+        if (t.css) {
+          var st = document.createElement('style');
+          st.textContent = t.css;
+          document.head.appendChild(st);
+        }
+        if (t.renderer) {
+          var sc = document.createElement('script');
+          sc.textContent = t.renderer;
+          document.head.appendChild(sc);
+        }
+      } catch (e) { /* one bad template must not stop the rest previewing */ }
+    });
+    return Object.keys(RR.templates).sort();
+  })
+  .catch(function () { return Object.keys(RR.templates).sort(); });
+</script>
 <script>
 (function () {
   'use strict';
@@ -70,13 +99,22 @@
   }
 
   function show(msg) {
+    // The templates are downloaded, so a preview asked for before they land must wait rather than
+    // report the template missing. Once they are in, this resolves immediately.
+    if (window.__templatesReady && !window.__templatesInstalled) {
+      window.__templatesReady.then(function () {
+        window.__templatesInstalled = true;
+        show(msg);
+      });
+      return;
+    }
     clear();
     var RR = window.RR;
 
     if (!msg.template) { note('Choose an animation template to see a preview.'); tell('idle'); return; }
     if (!RR.templates[msg.template]) {
       note('No renderer for "' + msg.template + '".',
-           'The administration site carries the same templates as the app; this one is not among them.');
+           'Templates come from the database. This one is not in rr_templates, or is not published.');
       tell('error', { message: 'Unknown template.' });
       return;
     }

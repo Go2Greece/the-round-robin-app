@@ -166,17 +166,34 @@ compiled into the API as an `ITemplateSchema`. There are now four: `connection-f
 `worked-table`, `sequence-ladder` and `hub-and-spokes`. Each is 3 to 9 KB, so fifty would be about
 a third of a megabyte, which is nothing. **Size was never the problem. The app release is.**
 
-- [ ] **A new collection for templates, `rr_templates`.**
-      One document per template, holding the renderer, the styling it needs, and - this is the part
-      that makes it work - **its validation rules as data**, not compiled into the API. If the rules
-      stay in C# then adding a template still needs an API deployment and the two halves can drift
-      apart, which defeats the point. The API, the MCP's `get_template_schema` and the Admin preview
-      must all read the rules from that one document.
+- [x] **A new collection for templates, `rr_templates`.** Done, 27 December 2026.
+      One document per template holding the renderer, its styling, a JSON Schema and its rules as
+      data. `ConnectionFlowSchema.cs` and `WorkedTableSchema.cs` are deleted; `MongoTemplateSource`
+      reads the collection and caches for 30 seconds, `TemplateRuleEngine` evaluates the rules, and
+      `TemplateRegistry` keeps the surface it had, so no controller changed. The API, the MCP's
+      `get_template_schema` and the Admin preview all read that one document.
+      **Proved**: `database/examples/add-template-layer-stack.js` adds a fifth template as nothing
+      but an insert, and it validated and rendered with nothing rebuilt or restarted.
 
-- [ ] **The app downloads templates and caches them.**
-      It is then running code fetched from a server, so: HTTPS only, and a cache so it still works
-      offline. Keep the core few bundled in the app as the offline fallback, the way bundled sample
-      content already works.
+- [x] **The app downloads templates and caches them.** Done, 27 December 2026.
+      `js/templates-remote.js`: cached templates install before the first paint, then a manifest
+      call downloads only what has changed. The four stay bundled as the offline floor and are
+      replaced by a newer downloaded copy of the same name.
+      **Still to do: HTTPS.** `apiBase` is `http://10.0.2.2:5080` and `usesCleartextTraffic` is on,
+      which was tolerable for data and is not for code. This must be HTTPS before the app ships.
+
+- [ ] **An Admin page to add and manage templates.**
+      Graham asked for one. Today a template is added with mongosh. The page needs: the list with
+      versions, a new-template form (name, summary, renderer, CSS, schema, rules), the preview
+      running the candidate before it is saved, and publish/withdraw via `status`. The rule
+      vocabulary the engine understands is range, reference, compare, ascending, startsAt,
+      noOverlap, countWhere and sameLength - the page should offer those rather than free JSON.
+
+- [ ] **Versioning when a renderer changes under existing lessons.**
+      A template is upserted on its name, so editing one changes how every lesson already using it
+      draws. `version` exists and the app re-downloads on a bump, but nothing checks that old
+      content still satisfies a changed schema. At minimum, saving a template should validate every
+      lesson using it and refuse, or warn, if any would break.
 
 - [ ] **Lock down who can write `rr_templates`.**
       Whoever can write to it can run code on every phone. This is the real cost of the approach and

@@ -124,6 +124,12 @@
     if (fn) fn(el.getAttribute('data-id'), el);
   });
   window.addEventListener('hashchange', function () { closeModal(); render(); });
+
+  /* Templates cached from the last run go in before the first paint, and deliberately after the
+     bundled ones have loaded, so a template downloaded since the app shipped replaces the copy
+     built into it rather than the other way round. */
+  if (RR.templatesRemote) RR.templatesRemote.useCache();
+
   render();
 
   /* Ask the API for content. Either way, draw again so the screen and the source marker are current. */

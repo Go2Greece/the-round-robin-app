@@ -19,8 +19,35 @@ public class TemplateSchemaTests
         return new MongoClient(url).GetDatabase(db).GetCollection<BsonDocument>("rr_insights");
     }
 
-    private static readonly TemplateRegistry Registry =
-        new([new ConnectionFlowSchema(), new WorkedTableSchema()]);
+    /// <summary>
+    /// Templates now live in rr_templates, so the tests read them from there like everything else
+    /// does. That is the point of the change and worth having the tests exercise: if a template
+    /// were missing from the database, these would fail rather than quietly validate against a
+    /// copy compiled into the test assembly.
+    /// </summary>
+    private static DatabaseTemplateSchema Template(string name)
+    {
+        var url = Environment.GetEnvironmentVariable("Mongo__ConnectionString") ?? "mongodb://127.0.0.1:27017";
+        var dbName = Environment.GetEnvironmentVariable("Mongo__Database") ?? "rr_admin_test";
+        var doc = new MongoClient(url).GetDatabase(dbName)
+            .GetCollection<TemplateDocument>("rr_templates")
+            .Find(Builders<TemplateDocument>.Filter.Eq(d => d.Name, name))
+            .FirstOrDefault();
+        Assert.True(doc is not null,
+            $"rr_templates has no \"{name}\". Seed it with database/seed-templates.js.");
+        return new DatabaseTemplateSchema(doc!);
+    }
+
+    private sealed class Seeded : ITemplateSource
+    {
+        private readonly IReadOnlyCollection<ITemplateSchema> _all =
+            [Template("connection-flow"), Template("worked-table"),
+             Template("sequence-ladder"), Template("hub-and-spokes")];
+        public IReadOnlyCollection<ITemplateSchema> Current() => _all;
+        public void Forget() { }
+    }
+
+    private static readonly TemplateRegistry Registry = new(new Seeded());
 
     [Fact]
     public void Every_existing_lesson_passes_its_own_template()
@@ -81,7 +108,7 @@ public class TemplateSchemaTests
     {
         var c = OneConnect();
         c["packets"].AsBsonArray[0].AsBsonDocument["link"] = "nobody";
-        var problems = new ConnectionFlowSchema().Validate(c);
+        var problems = Template("connection-flow").Validate(c);
         Assert.Contains(problems, x => x.Path == "content.packets[0].link");
     }
 
@@ -91,7 +118,7 @@ public class TemplateSchemaTests
         var c = OneConnect();
         var pk = c["packets"].AsBsonArray[0].AsBsonDocument;
         pk["end"] = pk["start"];
-        var problems = new ConnectionFlowSchema().Validate(c);
+        var problems = Template("connection-flow").Validate(c);
         Assert.Contains(problems, x => x.Path == "content.packets[0].end");
     }
 
@@ -100,7 +127,7 @@ public class TemplateSchemaTests
     {
         var c = OneConnect();
         c["parts"] = new BsonArray { 5, 3 };
-        var problems = new ConnectionFlowSchema().Validate(c);
+        var problems = Template("connection-flow").Validate(c);
         Assert.Contains(problems, x => x.Path == "content.parts[0]");
         Assert.Contains(problems, x => x.Path == "content.parts[1]");
     }
@@ -110,7 +137,7 @@ public class TemplateSchemaTests
     {
         var c = OneConnect();
         c["captions"].AsBsonArray[0].AsBsonDocument["at"] = 9999;
-        var problems = new ConnectionFlowSchema().Validate(c);
+        var problems = Template("connection-flow").Validate(c);
         Assert.Contains(problems, x => x.Path == "content.captions[0].at");
     }
 
@@ -119,12 +146,12 @@ public class TemplateSchemaTests
     {
         var c = Precedence();
         foreach (var r in c["rows"].AsBsonArray) r.AsBsonDocument["outAt"] = BsonNull.Value;
-        var problems = new WorkedTableSchema().Validate(c);
+        var problems = Template("worked-table").Validate(c);
         Assert.Contains(problems, x => x.Message.Contains("only one can win"));
 
         c = Precedence();
         foreach (var r in c["rows"].AsBsonArray) r.AsBsonDocument["outAt"] = 1;
-        problems = new WorkedTableSchema().Validate(c);
+        problems = Template("worked-table").Validate(c);
         Assert.Contains(problems, x => x.Message.Contains("outAt: null"));
     }
 
@@ -133,15 +160,15 @@ public class TemplateSchemaTests
     {
         var c = Precedence();
         c["rows"].AsBsonArray[0].AsBsonDocument["cells"].AsBsonArray.RemoveAt(0);
-        var problems = new WorkedTableSchema().Validate(c);
+        var problems = Template("worked-table").Validate(c);
         Assert.Contains(problems, x => x.Path == "content.rows[0].cells");
     }
 
     [Fact]
     public void Empty_content_is_reported_plainly()
     {
-        Assert.Contains(new ConnectionFlowSchema().Validate(null), x => x.Path == "content");
-        Assert.Contains(new WorkedTableSchema().Validate(new BsonDocument()), x => x.Path == "content");
+        Assert.Contains(Template("connection-flow").Validate(null), x => x.Path == "content");
+        Assert.Contains(Template("worked-table").Validate(new BsonDocument()), x => x.Path == "content");
     }
 
     private static BsonDocument Load(string slug)

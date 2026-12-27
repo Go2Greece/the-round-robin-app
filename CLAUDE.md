@@ -38,7 +38,7 @@ without asking. Treat unresolved decisions as unresolved.
 - **Database.** MongoDB Atlas, cluster `cluster0.2qvgspj.mongodb.net`, database `Go2Greece` (shared with
   another product for now, to avoid paying for a second cluster). Every collection is prefixed `rr_`:
   `rr_vendors`, `rr_insights`, `rr_alerts`, `rr_users`, `rr_user_insights`, `rr_devices`,
-  `rr_subscriptions`, `rr_payment_events`, `rr_legal_documents`. Never touch a collection without the prefix.
+  `rr_subscriptions`, `rr_payment_events`, `rr_legal_documents`, `rr_templates`. Never touch a collection without the prefix.
   Database user: `gm_rr_mattingley`. Preferences live inside the user document.
 - **Secrets.** The connection string is in Manage User Secrets on `TheRoundRobin.Api`
   (`Mongo:ConnectionString`). The admin password hash is in Manage User Secrets on
@@ -134,6 +134,25 @@ without asking. Treat unresolved decisions as unresolved.
   packets, worked-table wants rows and columns; typing it would force the next template to fit one
   of those or need a deployment. It crosses HTTP as `JsonNode`, converted with
   `JsonOutputMode.RelaxedExtendedJson` so numeric precision survives the round trip.
+- **Templates live in `rr_templates`, not in the app.** *27 December 2026.* A template is a
+  renderer (the JavaScript that draws it), the CSS it needs, a JSON Schema and a list of rules,
+  all in one document. Adding a kind of diagram is one insert: no API deployment, no app release.
+  This was the whole point, and it is proved by `database/examples/add-template-layer-stack.js`,
+  which adds a fifth template that the app and the API have never been compiled with.
+  `MongoTemplateSource` caches for 30 seconds, because needing a restart is the same disease as
+  needing a deployment, and on a database error it keeps the last known set rather than reporting
+  templates as unknown. `database/build-templates.js` regenerates `database/seed-templates.js`
+  from the renderers in `Resources/Raw` and the definitions in `database/templates/`; run it after
+  changing either. The four stay bundled in the app as the offline floor and are replaced by a
+  newer downloaded copy of the same name. **The app is now running code it downloads, so `apiBase`
+  must be HTTPS before it ships.**
+- **Rules are data, in a fixed vocabulary.** Eight kinds, evaluated by `TemplateRuleEngine`:
+  `range` (with `maxPath`, so a time can be bounded by the content's own `duration`), `reference`
+  (allowed literals plus ids gathered from one or more `fromPath`s), `compare` (two fields of the
+  same object), `ascending`, `startsAt`, `noOverlap`, `countWhere` (with `exactly`, `min` or `max`)
+  and `sameLength`. A path uses `[]` to fan out across an array, so a problem comes back at
+  `content.packets[3].start`, which is where the author can see it. Prose in a `message` is for the
+  author; it is published as `x-rules` beside the schema, exactly as before.
 - **Templates own their own rules.** `ITemplateSchema` per template, derived by reading the
   renderer the app actually runs, publishing JSON Schema plus `x-rules` for what a schema cannot
   express. Content that satisfies the renderer is the only definition of valid, so the tests assert
