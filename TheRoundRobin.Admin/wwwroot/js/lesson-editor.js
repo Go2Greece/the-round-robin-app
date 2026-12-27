@@ -41,16 +41,41 @@
     var slugIsOurs = slug && !slug.value;
     if (slug) slug.addEventListener('input', function () { slugIsOurs = false; });
 
+    /* Vendor and title to a slug. The same two steps the API does, in the same order, so the box
+       shows what will be stored: fold accents away first, then keep ASCII letters and digits.
+
+       The folding matters. Stripping instead of folding turned "Cafe\u0301 networking" into
+       "caf-networking", losing a letter that was meant to be read, and the API meanwhile kept the
+       accented letter outright - so the two disagreed on any title that was not plain English. */
     function makeSlug() {
         if (!slugIsOurs || !slug || !title) return;
         var parts = [];
         if (vendor && vendor.value) parts.push(vendor.value);
         parts.push(title.value);
-        slug.value = parts.join(' ').toLowerCase()
+        var text = parts.join(' ');
+        // NFD splits an accented letter into its base plus a combining mark; the mark then goes.
+        if (text.normalize) text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        slug.value = text.toLowerCase()
             .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
     }
     if (title) title.addEventListener('input', makeSlug);
     if (vendor) vendor.addEventListener('change', makeSlug);
+
+    /* A slug always starts with its vendor. The API enforces this on every write, so a slug typed
+       by hand is tidied here to show what will actually be stored rather than letting the box and
+       the database disagree. On blur, not on every keystroke: correcting someone mid-word is
+       maddening. */
+    function enforcePrefix() {
+        if (!slug || !slug.value) return;
+        var v = vendor && vendor.value ? vendor.value : '';
+        var text = slug.value;
+        if (text.normalize) text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        text = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        if (v && text !== v && text.indexOf(v + '-') !== 0) text = v + '-' + text;
+        slug.value = text.slice(0, 80);
+    }
+    if (slug) slug.addEventListener('blur', enforcePrefix);
+    if (vendor) vendor.addEventListener('change', function () { if (!slugIsOurs) enforcePrefix(); });
 
     var seconds = document.querySelector('input[name="DurationSeconds"]');
     var durationLabel = document.getElementById('duration-label');

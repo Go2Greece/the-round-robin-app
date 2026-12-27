@@ -132,7 +132,7 @@ public sealed class MongoInsightAdminStore(
         var now = DateTime.UtcNow;
         var doc = new InsightDocument
         {
-            Slug = await UniqueSlugAsync(request.Slug, request.Title, null, ct),
+            Slug = await UniqueSlugAsync(request.Slug, request.Vendor, request.Title, null, ct),
             Status = LessonStatuses.Store(LessonStatus.Draft),
             CreatedAt = now,
             UpdatedAt = now,
@@ -172,7 +172,7 @@ public sealed class MongoInsightAdminStore(
 
         // Keep the stored slug unless a different one was actually asked for.
         if (!string.IsNullOrWhiteSpace(request.Slug) && request.Slug != doc.Slug)
-            doc.Slug = await UniqueSlugAsync(request.Slug, request.Title, doc.Id, ct);
+            doc.Slug = await UniqueSlugAsync(request.Slug, request.Vendor, request.Title, doc.Id, ct);
 
         ApplyTo(doc, request);
 
@@ -207,7 +207,7 @@ public sealed class MongoInsightAdminStore(
         var now = DateTime.UtcNow;
         var copy = new InsightDocument
         {
-            Slug = await UniqueSlugAsync(null, source.Title + " copy", null, ct),
+            Slug = await UniqueSlugAsync(null, source.Vendor, source.Title + " copy", null, ct),
             Vendor = source.Vendor,
             VendorLabel = source.VendorLabel,
             Product = source.Product,
@@ -626,10 +626,21 @@ public sealed class MongoInsightAdminStore(
         return CheckVersion(fresh, expected) ?? NotFound();
     }
 
-    private async Task<string> UniqueSlugAsync(string? wanted, string title, ObjectId? ignore, CancellationToken ct)
+    /// <summary>
+    /// The slug for a lesson. An explicit one is taken as asked, cleaned; otherwise it is made
+    /// from the vendor and the title, which is what the Lesson Editor's own box does as you type.
+    ///
+    /// <para>
+    /// The vendor prefix is here because it was missing: the Editor wrote f5-understanding-oneconnect
+    /// and this wrote understanding-oneconnect, so the same lesson got a different name depending on
+    /// whether a person typed it or the MCP created it. Every slug in rr_insights carries the
+    /// vendor, so the convention was the Editor's and this one was wrong.
+    /// </para>
+    /// </summary>
+    private async Task<string> UniqueSlugAsync(
+        string? wanted, string? vendor, string title, ObjectId? ignore, CancellationToken ct)
     {
-        var baseSlug = Slugify(string.IsNullOrWhiteSpace(wanted) ? title : wanted!);
-        if (baseSlug.Length == 0) baseSlug = "lesson";
+        var baseSlug = LessonSlug.From(wanted, vendor, title);
 
         var candidate = baseSlug;
         for (var n = 2; n < 200; n++)
@@ -640,13 +651,6 @@ public sealed class MongoInsightAdminStore(
             candidate = $"{baseSlug}-{n}";
         }
         return $"{baseSlug}-{ObjectId.GenerateNewId()}";
-    }
-
-    private static string Slugify(string text)
-    {
-        var cleaned = new string([.. text.ToLowerInvariant()
-            .Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')]);
-        return string.Join("-", cleaned.Split('-', StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -180,6 +180,22 @@ without asking. Treat unresolved decisions as unresolved.
   the existing lessons pass. They catch the three faults that break an animation silently rather
   than loudly: a packet naming no such client, a packet whose start equals its end (the renderer
   divides by zero), and `parts` not ascending from zero.
+- **A lesson's slug is a rule, in `LessonSlug`.** *27 December 2026.* `LessonSlug.From(wanted,
+  vendor, title)` is the one place it is decided, and `lesson-editor.js` does the same two steps in
+  the browser so the box shows what will be stored. Two faults were fixed, both found by comparing
+  the two sides rather than by anything failing. **One:** the API tested `char.IsLetterOrDigit`,
+  true of every Unicode letter, so `Café networking` became `café-networking` - which fails the
+  Editor's own `^[a-z0-9]+(-[a-z0-9]+)*$` and could therefore never be typed, but reached the
+  database anyway through a brief posted with no slug, and from there into a URL. Accents are now
+  folded rather than dropped, so it gives `cafe` and not `caf`. **Two:** the Editor prefixed the
+  vendor and the API did not, so the same lesson was `f5-understanding-oneconnect` from the Admin
+  and `understanding-oneconnect` from the MCP. **Every slug starts with its vendor now**, enforced
+  in `LessonSlug` rather than only in the browser, because a slug can also arrive from the
+  administration API. All four published slugs already satisfied both rules and are unchanged; a
+  test asserts they survive the rule untouched, because a change here would rename a published
+  lesson and orphan it in the app. **Changing a lesson's vendor does not re-slug it**, deliberately
+  and for that same reason, so an F5 lesson moved to NetScaler keeps its `f5-` prefix until someone
+  edits the slug by hand.
 - **`durationLabel` is derived**, never typed: `"{durationSeconds} sec"`, recomputed on every write.
 - **The Admin's preview is the app.** An MSBuild target copies `core.js`, every template, `app.css`
   and the Fira fonts from `TheRoundRobin/Resources/Raw` into `TheRoundRobin.Admin/wwwroot/preview/app/`

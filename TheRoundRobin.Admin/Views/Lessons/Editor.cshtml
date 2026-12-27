@@ -83,7 +83,7 @@
             <div class="field">
                 <label asp-for="Form.Slug" class="lbl">
                     Slug
-                    <span class="hint">Made from the title. Change it only if you must; the app uses it as the lesson's id.</span>
+                    <span class="hint">Made from the vendor and the title, and always starts with the vendor. Change it only if you must; the app uses it as the lesson's id.</span>
                 </label>
                 <input asp-for="Form.Slug" name="Slug" id="slug-input" class="mono" placeholder="f5-oneconnect">
                 <span asp-validation-for="Form.Slug" class="err-text"></span>
