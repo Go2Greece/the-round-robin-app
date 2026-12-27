@@ -171,8 +171,26 @@ td.title{color:var(--ink);font-weight:500}
 .form{padding:28px 32px 32px;max-width:720px}
 .field{margin-bottom:22px;display:flex;flex-direction:column}
 .field label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.field input:not([type=checkbox]){padding:11px 13px;border:1px solid var(--hair);border-radius:9px;font:inherit;font-size:16px;color:var(--ink);background:var(--card)}
-.field input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
+/* Every control in a field, named together.
+
+   This styled input only, so a select fell through to whatever the browser draws: on the Lesson
+   Editor the Vendor dropdown sat thin and grey beside a properly boxed Product textbox. It is the
+   same fault the filter bar had, and it is fixed the same way - one rule naming both, so a control
+   type added later inherits the box instead of needing to be remembered. line-height and height
+   are stated because a select and an input do not agree on either by default, and the two sit side
+   by side in a .two grid where a pixel of difference is obvious. */
+.field input:not([type=checkbox]),
+.field select{height:46px;padding:11px 13px;border:1px solid var(--hair);border-radius:9px;
+  font:inherit;font-size:16px;line-height:22px;color:var(--ink);background:var(--card);
+  box-sizing:border-box;vertical-align:middle;margin:0}
+.field input:focus,.field select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
+/* Room for the arrow, which a select draws inside its own box. Left native on purpose, as in the
+   filter bar: it is the control the platform draws and it behaves the way its users expect. */
+.field select{padding-right:32px;cursor:pointer}
+/* A textarea in a field keeps its own height but takes the same box. */
+.field textarea{padding:11px 13px;border:1px solid var(--hair);border-radius:9px;
+  font:inherit;font-size:16px;color:var(--ink);background:var(--card);box-sizing:border-box}
+.field textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:transparent}
 .field input.short{max-width:160px}
 .help{margin-top:6px;font-size:13px;color:var(--muted)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
