@@ -1,4 +1,5 @@
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 
 namespace TheRoundRobin.Api;
@@ -99,21 +100,76 @@ public sealed class MongoContentStore : IContentStore
         return docs.Select(Plain).ToList();
     }
 
-    public async Task<Dictionary<string, object?>?> GetTodayInsightAsync(string vendor, DateTime nowUtc, CancellationToken ct)
+    // -----------------------------------------------------------------------------------
+    //  A lesson arrives with the template that draws it.
+    //
+    //  Graham's call, 27 December 2026, and it replaced a worse idea. The first attempt had the
+    //  app download every template and cache them all, which is what you do for a handful of
+    //  assets and is wrong for fifty: 523 KB and fifty requests on a cold start, for a reader who
+    //  opens one lesson a day and needs exactly one template to draw it.
+    //
+    //  So the join happens here instead. A lesson names its template, $lookup fetches that one
+    //  document, and both come back in a single round trip. The phone stores no catalogue, there
+    //  is nothing to keep in step, and a template can never be missing for a lesson that needs it
+    //  because they travel together.
+    //
+    //  Only what draws it is taken: name, renderer and css. The schema and rules stay out, since
+    //  those are for authoring and the app validates nothing. So does the template's version: the
+    //  app keeps no template between lessons, so it has nothing to compare a version against, and
+    //  sending one would also trip the privacy guard, which searches the response text for the
+    //  lesson's own "version" field.
+    // -----------------------------------------------------------------------------------
+    private static readonly string[] TemplateFieldsForTheApp = ["name", "renderer", "css"];
+
+    private BsonDocument[] WithTemplate(FilterDefinition<BsonDocument> filter, BsonDocument? sort, int limit)
     {
-        var filter = Published & F.Eq("vendor", vendor) & F.Lte("publishDate", nowUtc);
-        var doc = await Coll("insights").Find(filter)
-            .Project(InsightFull)
-            .Sort(Builders<BsonDocument>.Sort.Descending("publishDate")).FirstOrDefaultAsync(ct);
+        var project = new BsonDocument();
+        foreach (var f in PublicInsightFields.Concat(["content", "body", "further"])) project[f] = 1;
+        // The joined template, reduced to what draws it. $lookup yields an array; the lesson names
+        // one template, so the first element is it, and a lesson whose template is missing from
+        // rr_templates gets null rather than an empty array to pick apart in the app.
+        project["templateDoc"] = new BsonDocument("$let", new BsonDocument
+        {
+            ["vars"] = new BsonDocument("t", new BsonDocument("$arrayElemAt", new BsonArray { "$_tpl", 0 })),
+            ["in"] = new BsonDocument("$cond", new BsonArray
+            {
+                new BsonDocument("$ifNull", new BsonArray { "$$t", false }),
+                new BsonDocument(TemplateFieldsForTheApp.ToDictionary(f => f, f => (BsonValue)$"$$t.{f}")),
+                BsonNull.Value
+            })
+        });
+
+        var stages = new List<BsonDocument> { new("$match", filter.Render(new RenderArgs<BsonDocument>(
+            BsonSerializer.SerializerRegistry.GetSerializer<BsonDocument>(), BsonSerializer.SerializerRegistry))) };
+        if (sort is not null) stages.Add(new BsonDocument("$sort", sort));
+        stages.Add(new BsonDocument("$limit", limit));
+        stages.Add(new BsonDocument("$lookup", new BsonDocument
+        {
+            ["from"] = _prefix + "templates",
+            ["localField"] = "template",
+            ["foreignField"] = "name",
+            ["as"] = "_tpl"
+        }));
+        stages.Add(new BsonDocument("$project", project));
+        return [.. stages];
+    }
+
+    private async Task<Dictionary<string, object?>?> OneWithTemplateAsync(
+        FilterDefinition<BsonDocument> filter, BsonDocument? sort, CancellationToken ct)
+    {
+        var pipeline = PipelineDefinition<BsonDocument, BsonDocument>.Create(WithTemplate(filter, sort, 1));
+        var doc = await (await Coll("insights").AggregateAsync(pipeline, cancellationToken: ct))
+            .FirstOrDefaultAsync(ct);
         return doc is null ? null : Plain(doc);
     }
 
-    public async Task<Dictionary<string, object?>?> GetInsightAsync(string slug, CancellationToken ct)
-    {
-        var doc = await Coll("insights").Find(Published & F.Eq("slug", slug))
-            .Project(InsightFull).FirstOrDefaultAsync(ct);
-        return doc is null ? null : Plain(doc);
-    }
+    public Task<Dictionary<string, object?>?> GetTodayInsightAsync(string vendor, DateTime nowUtc, CancellationToken ct) =>
+        OneWithTemplateAsync(
+            Published & F.Eq("vendor", vendor) & F.Lte("publishDate", nowUtc),
+            new BsonDocument("publishDate", -1), ct);
+
+    public Task<Dictionary<string, object?>?> GetInsightAsync(string slug, CancellationToken ct) =>
+        OneWithTemplateAsync(Published & F.Eq("slug", slug), null, ct);
 
     /// <summary>
     /// The fields an alert shows the app, named rather than excluded, for the same reason the

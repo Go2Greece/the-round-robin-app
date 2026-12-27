@@ -68,14 +68,32 @@
       doc.body.forEach(function (p) { h += '<p class="body">' + RR.rich(p) + '</p>'; });
       if (doc.further) h += '<a class="further" href="' + esc(doc.further.url) + '" target="_blank" rel="noopener">Further reading: ' + esc(doc.further.label) + ' ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
     } else {
-      h += '<div class="placeholder">Sample content for this insight is not included in the test build. Open Understanding OneConnect on the F5 tab, or virtual server precedence in History, to see the two finished templates.</div>';
+      h += lessonNote(id) ||
+        '<div class="placeholder">Sample content for this insight is not included in the test build. Open Understanding OneConnect on the F5 tab, or virtual server precedence in History, to see the two finished templates.</div>';
     }
     return h + '</div>';
   }
+  /* The lesson behind a card, fetched on first ask. Null while it is coming or if it failed;
+     lessonState() says which, so the frame can tell the reader rather than sit blank. */
+  function lessonFor(slug) {
+    if (!slug) return null;
+    if (RR.data.insights[slug]) return RR.data.insights[slug];
+    return RR.remote && RR.remote.lesson ? RR.remote.lesson(slug) : null;
+  }
+
+  function lessonNote(slug) {
+    var st = RR.remote && RR.remote.lessonState ? RR.remote.lessonState(slug) : null;
+    if (!st) return null;
+    return st === 'loading'
+      ? '<div class="placeholder">Fetching this lesson\u2026</div>'
+      : '<div class="placeholder">' + RR.esc(st) + '</div>';
+  }
+
   function mountInsight(doc) {
     return function (root) {
       if (!doc) return null;
       var frame = root.querySelector('#stage');
+      if (!frame || !doc.content || !RR.templates[doc.template]) return null;
       var tpl = RR.templates[doc.template].mount(frame, doc.content);
       var player = new RR.Player({
         duration: tpl.duration, onTime: tpl.render, onCaptions: tpl.setCaptions,
@@ -91,7 +109,7 @@
     var s = st();
     if (!s.todayVendor || s.vendors.indexOf(s.todayVendor) < 0) s.todayVendor = s.vendors[0];
     var entry = RR.data.today[s.todayVendor] || {};
-    var doc = entry.insightId ? RR.data.insights[entry.insightId] : null;
+    var doc = lessonFor(entry.insightId);
     var id = doc ? doc._id : 'today-' + s.todayVendor;
     var meta = doc || entry;
     var html = vendorTabs(false, s.todayVendor, 'today-vendor');
@@ -103,7 +121,7 @@
     var entry = null;
     RR.data.library.forEach(function (e) { if (e._id === id) entry = e; });
     if (!entry) return V.history();
-    var doc = entry.insightId ? RR.data.insights[entry.insightId] : null;
+    var doc = lessonFor(entry.insightId);
     var meta = doc || { vendor: entry.vendor, product: entry.product, date: entry.day, durationLabel: entry.durationLabel, title: entry.title };
     return { html: '<main class="main">' + insightHtml(id, meta, doc) + '</main>', opts: { back: true, nav: null }, mount: mountInsight(doc) };
   };

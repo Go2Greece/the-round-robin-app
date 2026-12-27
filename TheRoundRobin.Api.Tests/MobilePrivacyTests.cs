@@ -87,6 +87,15 @@ public class MobilePrivacyTests : IClassFixture<WebApplicationFactory<Program>>,
         Assert.True(json.TryGetProperty("content", out _), "The app cannot play a lesson with no content.");
         Assert.True(json.TryGetProperty("body", out _), "The app shows the body text under the animation.");
         Assert.True(json.TryGetProperty("template", out _), "The app picks its renderer by template.");
+
+        // The lesson carries the template that draws it, so the app needs no template catalogue
+        // and never has to fetch one separately. The schema and the authoring rules stay behind.
+        Assert.True(json.TryGetProperty("templateDoc", out var tpl),
+            "The app cannot draw a lesson without the renderer that came with it.");
+        Assert.Equal(json.GetProperty("template").GetString(), tpl.GetProperty("name").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(tpl.GetProperty("renderer").GetString()));
+        Assert.False(tpl.TryGetProperty("schema", out _), "The app has no use for the schema.");
+        Assert.False(tpl.TryGetProperty("rules", out _), "The app validates nothing.");
     }
 
     [Fact]

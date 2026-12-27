@@ -8,7 +8,7 @@
 
   /* 10.0.2.2 is the Android emulator's route to the PC it runs on, where the API listens on port 5080.
      For a real phone or for Cloudflare, this one address is what changes. */
-  RR.config = { apiBase: 'http://10.0.2.2:5080', timeoutMs: 4000, maxFullInsights: 40 };
+  RR.config = { apiBase: 'http://10.0.2.2:5080', timeoutMs: 8000 };
 
   RR.source = { kind: 'sample', note: 'Checking the API\u2026' };
 
@@ -33,6 +33,33 @@
     });
   }
 
+  /* A lesson arrives with the template that draws it, so the renderer is installed here, from the
+     same response, moments before the view mounts it.
+
+     The first attempt had the app download every template at start-up and keep them in
+     localStorage. That is the right shape for five templates and quite wrong for fifty: half a
+     megabyte and fifty requests on a cold start, to serve a reader who opens one lesson a day and
+     needs exactly one of them. A lesson cannot be drawn without its template and a template is
+     useless without a lesson, so they travel together and nothing is cached that is not used. */
+  function installTemplate(t) {
+    if (!t || !t.name || !t.renderer) return false;
+    try {
+      if (t.css) {
+        var id = 'rr-tpl-' + t.name;
+        var style = document.getElementById(id);
+        if (!style) { style = document.createElement('style'); style.id = id; document.head.appendChild(style); }
+        style.textContent = t.css;
+      }
+      var script = document.createElement('script');
+      script.textContent = t.renderer;
+      document.head.appendChild(script);
+      return !!RR.templates[t.name];
+    } catch (e) {
+      // A template that will not run must not take the app down. The lesson shows its text instead.
+      return false;
+    }
+  }
+
   function insightDoc(x) {
     return {
       _id: x.slug, vendorId: x.vendor, vendor: x.vendorLabel || x.vendor, product: x.product,
@@ -41,13 +68,14 @@
     };
   }
 
-  function apply(vendors, heads, fullDocs, alerts, alertDocs) {
+  function apply(vendors, heads, alerts, alertDocs) {
     var now = new Date(), s = RR.state;
 
     RR.data.account.vendorCatalogue = vendors.map(function (v) { return { id: v.slug, name: v.name, label: v.label || v.name }; });
 
+    /* Only the headings are fetched now. Each entry names its lesson, and the lesson itself is
+       fetched when it is opened. */
     var insights = {};
-    fullDocs.forEach(function (x) { if (x && RR.templates[x.template]) insights[x.slug] = insightDoc(x); });
 
     /* The newest insight for each vendor is its Today insight; everything older is History. */
     var today = {}, library = [];
@@ -55,12 +83,15 @@
     heads.forEach(function (h) {
       var d = new Date(h.publishDate);
       var isToday = !!(today[h.vendor] && today[h.vendor].empty);
-      if (isToday) today[h.vendor] = insights[h.slug] ? { insightId: h.slug } :
-        { vendor: h.vendorLabel || h.vendor, product: h.product, date: shortDate(d), durationLabel: h.durationLabel, title: h.title };
+      var meta = {
+        vendor: h.vendorLabel || h.vendor, product: h.product, date: shortDate(d),
+        durationLabel: h.durationLabel || (h.durationSeconds + ' sec'), title: h.title
+      };
+      if (isToday) { meta.insightId = h.slug; today[h.vendor] = meta; }
       library.push({
-        _id: h.slug, day: longDay(d), vendorId: h.vendor, vendor: h.vendorLabel || h.vendor, product: h.product,
-        title: h.title, durationLabel: h.durationLabel || (h.durationSeconds + ' sec'),
-        insightId: insights[h.slug] ? h.slug : null, today: isToday
+        _id: h.slug, day: longDay(d), vendorId: h.vendor, vendor: meta.vendor, product: h.product,
+        title: h.title, durationLabel: meta.durationLabel,
+        insightId: h.slug, today: isToday
       });
     });
 
@@ -89,29 +120,54 @@
     RR.source = { kind: 'live', note: heads.length + ' insights and ' + alertList.length + ' alerts from ' + RR.config.apiBase };
   }
 
+  /* One request per lesson, at most once, started the first time a view asks for one it has not
+     got. The view draws its heading straight away and the animation when this lands. */
+  var pending = {}, failed = {};
+
   RR.remote = {
+    /* What a view calls. Returns the lesson if it is already here, null while it is coming, and
+       null with a reason once it has failed. */
+    lesson: function (slug) {
+      if (!slug) return null;
+      if (RR.data.insights[slug]) return RR.data.insights[slug];
+      if (RR.source.kind !== 'live' || typeof fetch !== 'function') return null;
+      if (pending[slug] || failed[slug]) return null;
+      pending[slug] = true;
+      get('/api/insights/' + encodeURIComponent(slug)).then(function (x) {
+        delete pending[slug];
+        installTemplate(x.templateDoc);
+        if (RR.templates[x.template]) RR.data.insights[slug] = insightDoc(x);
+        else failed[slug] = 'This lesson needs a template this version cannot draw.';
+        if (RR.redraw) RR.redraw();
+      }, function (e) {
+        delete pending[slug];
+        failed[slug] = e && e.message ? e.message : 'The lesson could not be fetched.';
+        if (RR.redraw) RR.redraw();
+      });
+      return null;
+    },
+
+    /* Why a lesson is not on screen: 'loading', a message, or null when it is simply not wanted. */
+    lessonState: function (slug) {
+      if (!slug || RR.data.insights[slug]) return null;
+      if (pending[slug]) return 'loading';
+      return failed[slug] || (RR.source.kind === 'live' ? 'loading' : null);
+    },
+
     load: function () {
       if (typeof fetch !== 'function') { RR.source.note = 'This browser cannot call the API.'; return Promise.reject(new Error('no fetch')); }
-      var vendors, heads, alerts, fullDocs;
-      // Templates are fetched alongside the content and must land first: a lesson whose template
-      // is not registered is dropped below, so downloading the content before the template it
-      // needs would hide the very lessons a new template was added for.
-      var templates = RR.templatesRemote ? RR.templatesRemote.refresh(get) : Promise.resolve(null);
-      return templates.then(function () {
-        return Promise.all([get('/api/vendors'), get('/api/insights?limit=200'), get('/api/alerts')]);
-      }).then(function (r) {
+      var vendors, heads, alerts;
+      // Headings, vendors and alerts only. A lesson's animation and teaching text, and the
+      // template that draws it, are fetched when that lesson is opened and not before.
+      return Promise.all([get('/api/vendors'), get('/api/insights?limit=200'), get('/api/alerts')]).then(function (r) {
         vendors = r[0]; heads = r[1]; alerts = r[2];
         if (!vendors.length) throw new Error('the API answered but has no vendors');
-        return Promise.all(heads.slice(0, RR.config.maxFullInsights).map(function (h) {
-          return get('/api/insights/' + encodeURIComponent(h.slug)).catch(function () { return null; });
-        }));
-      }).then(function (docs) {
-        fullDocs = docs;
         return Promise.all(alerts.filter(function (a) { return a.hasDetail; }).map(function (a) {
           return get('/api/alerts/' + encodeURIComponent(a.slug)).catch(function () { return null; });
         }));
       }).then(function (alertDocs) {
-        apply(vendors, heads, fullDocs, alerts, alertDocs);
+        pending = {}; failed = {};
+        apply(vendors, heads, alerts, alertDocs);
       }).catch(function (e) {
         RR.source = { kind: 'sample', note: 'Bundled sample data: ' + (e && e.message ? e.message : 'the API was not reached') + '.' };
         throw e;

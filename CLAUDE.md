@@ -144,9 +144,29 @@ without asking. Treat unresolved decisions as unresolved.
   needing a deployment, and on a database error it keeps the last known set rather than reporting
   templates as unknown. `database/build-templates.js` regenerates `database/seed-templates.js`
   from the renderers in `Resources/Raw` and the definitions in `database/templates/`; run it after
-  changing either. The four stay bundled in the app as the offline floor and are replaced by a
-  newer downloaded copy of the same name. **The app is now running code it downloads, so `apiBase`
-  must be HTTPS before it ships.**
+  changing either. **The app is now running code it downloads, so `apiBase` must be HTTPS before
+  it ships.**
+- **A lesson arrives with the template that draws it, in one query.** *Graham's call, 27 December
+  2026, and it replaced a worse idea of mine.* The first attempt had the app download every
+  template at start-up and keep the lot in `localStorage`. That is right for five templates and
+  wrong for fifty: measured, fifty would be 523 KB and fifty requests on a cold start, to serve a
+  reader who opens one lesson a day and needs exactly one template to draw it. So the mobile
+  lesson reads do a `$lookup` from `rr_insights` to `rr_templates` on `template` -> `name`, and
+  `GET /api/insights/{slug}` and `/api/insights/today` return a `templateDoc` of `name`, `renderer`
+  and `css` beside the lesson. The phone keeps no catalogue, there is nothing to hold in step, and
+  a template can never be missing for a lesson that needs it. `templateDoc` was added to the mobile
+  allow-list on purpose. The template's `version` is deliberately **not** sent: nothing caches, so
+  there is nothing to compare it against, and it would trip the privacy test's search for the
+  lesson's own `version`. The schema and rules stay behind; the app validates nothing.
+- **The app fetches a lesson when it is opened, not forty at start-up.** `maxFullInsights: 40` is
+  gone. Start-up fetches vendors, the headings and alerts; `RR.remote.lesson(slug)` fetches one
+  lesson on first ask, installs the renderer that came with it and calls `RR.redraw()`, which is
+  deferred a tick so a redraw can never run inside a render. `RR.remote.lessonState(slug)` is what
+  the view asks to show `Fetching this lesson...` or the reason it failed. The four templates stay
+  bundled in the app, not as a cache but because the bundled **sample** content needs them when
+  there is no API at all; that path is tested and still works.
+- **Responses are compressed.** `UseResponseCompression`, gzip over HTTPS included. A lesson with
+  its renderer is 18 KB raw and 6.5 KB on the wire.
 - **Rules are data, in a fixed vocabulary.** Eight kinds, evaluated by `TemplateRuleEngine`:
   `range` (with `maxPath`, so a time can be bounded by the content's own `duration`), `reference`
   (allowed literals plus ids gathered from one or more `fromPath`s), `compare` (two fields of the

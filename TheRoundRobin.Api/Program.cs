@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.ResponseCompression;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -67,7 +68,19 @@ builder.Services.AddAuthorization(o =>
 // The administration endpoints are not part of this: they are called server-side, never from a browser.
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().WithMethods("GET").AllowAnyHeader()));
 
+// A lesson now carries the JavaScript that draws it, so responses got much bigger: the renderer
+// is the largest thing the app downloads. This code compresses to about a quarter of its size,
+// and the phone is often on a poor connection, so it is worth the CPU. HTTPS is enabled here
+// because the API will be behind TLS in Cloudflare and the compression would otherwise stop.
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["application/json"]);
+});
+
 var app = builder.Build();
+
+app.UseResponseCompression();
 
 app.UseCors();
 app.UseAuthentication();

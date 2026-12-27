@@ -175,12 +175,23 @@ a third of a megabyte, which is nothing. **Size was never the problem. The app r
       **Proved**: `database/examples/add-template-layer-stack.js` adds a fifth template as nothing
       but an insert, and it validated and rendered with nothing rebuilt or restarted.
 
-- [x] **The app downloads templates and caches them.** Done, 27 December 2026.
-      `js/templates-remote.js`: cached templates install before the first paint, then a manifest
-      call downloads only what has changed. The four stay bundled as the offline floor and are
-      replaced by a newer downloaded copy of the same name.
-      **Still to do: HTTPS.** `apiBase` is `http://10.0.2.2:5080` and `usesCleartextTraffic` is on,
-      which was tolerable for data and is not for code. This must be HTTPS before the app ships.
+- [x] **~~The app downloads templates and caches them.~~ Superseded the same day.**
+      Built, then thrown away on Graham's call, and he was right. Downloading the whole catalogue
+      is right for five templates and wrong for fifty: 523 KB and fifty requests on a cold start,
+      for a reader who opens one lesson a day. `js/templates-remote.js` and the `localStorage`
+      cache are deleted. The lesson now carries its own renderer - see below.
+
+- [x] **A lesson arrives with its template, in one query.** Done, 27 December 2026.
+      `$lookup` from `rr_insights` to `rr_templates`, so `GET /api/insights/{slug}` returns the
+      renderer and CSS beside the lesson. The app fetches a lesson when it is opened rather than
+      forty at start-up, installs the renderer that came with it, and keeps no catalogue.
+      **Proved**: a lesson using `layer-stack` - a template with no file in the app at all - was
+      opened and drawn, with nothing rebuilt.
+
+- [ ] **HTTPS, before this ships.** `apiBase` is `http://10.0.2.2:5080` and
+      `usesCleartextTraffic` is on. That was tolerable when the API sent text. It now sends
+      JavaScript the app executes, so on plain HTTP anyone between the phone and the API can
+      replace a renderer with their own code. This is the one blocking item of the whole change.
 
 - [ ] **An Admin page to add and manage templates.**
       Graham asked for one. Today a template is added with mongosh. The page needs: the list with

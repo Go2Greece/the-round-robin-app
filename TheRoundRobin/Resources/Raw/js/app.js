@@ -125,10 +125,14 @@
   });
   window.addEventListener('hashchange', function () { closeModal(); render(); });
 
-  /* Templates cached from the last run go in before the first paint, and deliberately after the
-     bundled ones have loaded, so a template downloaded since the app shipped replaces the copy
-     built into it rather than the other way round. */
-  if (RR.templatesRemote) RR.templatesRemote.useCache();
+  /* A lesson is fetched when it is opened, so whatever drew the screen before it arrived has to
+     be drawn again when it does. Deferred by a tick so a redraw can never run inside a render. */
+  var redrawQueued = false;
+  RR.redraw = function () {
+    if (redrawQueued) return;
+    redrawQueued = true;
+    setTimeout(function () { redrawQueued = false; render(true); }, 0);
+  };
 
   render();
 
