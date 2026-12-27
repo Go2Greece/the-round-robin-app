@@ -22,13 +22,14 @@ without asking. Treat unresolved decisions as unresolved.
 | `TheRoundRobin.Web` | The promotional website. ASP.NET Core MVC (C#), one page. Port 5090 locally. |
 | `TheRoundRobin.Admin` | The internal administration panel. ASP.NET Core MVC (C#). Port 5100 locally. |
 | `TheRoundRobin.Mcp` | An MCP server, so a model can author lessons directly. Twelve tools, over the API. |
-| `database/` | `seed.js` (sample data, run from mongosh) and `CONTENT.md` (how to write an insight). |
+| `database/` | `seed.js` (sample data) and `seed-templates.js` (the animation templates), both run from mongosh, plus `CONTENT.md` (how to write an insight). |
 
 ## Decisions made
 
-- **Templates live in the app, insights are data.** An insight document names a template (`connection-flow`
-  or `worked-table`) and supplies its content. No HTML, images or video in the database. A new kind of
-  diagram means a new template file in `Resources/Raw/js/templates/` and an app update.
+- **Insights are data, not markup.** An insight document names a template and supplies its content.
+  No HTML, images or video in the database. *Superseded on 27 December 2026 as to where templates
+  live: they are in `rr_templates` now, and a new kind of diagram is one insert rather than an app
+  update. See the `rr_templates` entry below.*
 - **Web app inside the WebView uses classic scripts only.** No ES modules and no fetch of local files,
   because it loads from `file://`. Bundled data files are `.js` that assign to `RR.data.*`.
 - **Content source.** `Resources/Raw/js/remote.js` asks the API on start (`RR.config.apiBase`, currently
@@ -160,7 +161,7 @@ without asking. Treat unresolved decisions as unresolved.
   than loudly: a packet naming no such client, a packet whose start equals its end (the renderer
   divides by zero), and `parts` not ascending from zero.
 - **`durationLabel` is derived**, never typed: `"{durationSeconds} sec"`, recomputed on every write.
-- **The Admin's preview is the app.** An MSBuild target copies `core.js`, both templates, `app.css`
+- **The Admin's preview is the app.** An MSBuild target copies `core.js`, every template, `app.css`
   and the Fira fonts from `TheRoundRobin/Resources/Raw` into `TheRoundRobin.Admin/wwwroot/preview/app/`
   at build time. Those copies are git-ignored; the MAUI project is the single source of truth, so
   change a template there and the next Admin build picks it up. It runs in an iframe because
