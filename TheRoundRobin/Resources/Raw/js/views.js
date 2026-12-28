@@ -105,7 +105,15 @@
       var player = new RR.Player({
         duration: tpl.duration, onTime: tpl.render, onCaptions: tpl.setCaptions,
         muted: !st().prefs.narration,
-        onMute: function (muted) { st().prefs.narration = !muted; }
+        onMute: function (muted) { st().prefs.narration = !muted; },
+
+        // A lesson with a recording plays to that recording: the voice becomes the clock and
+        // the diagram follows it. A lesson without one is untouched, which is every lesson
+        // today. A recording with no anchors still plays; it just maps straight through.
+        narration: (doc.narration && doc.narration.url) ? {
+          url: doc.narration.url,
+          anchors: doc.narration.anchors || []
+        } : null
       });
       root.querySelector('#player').appendChild(player.el);
       return function () { player.destroy(); tpl.destroy(); };

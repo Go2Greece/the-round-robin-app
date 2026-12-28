@@ -91,6 +91,12 @@ public sealed class InsightDocument
     /// </summary>
     [BsonElement("publishToWeb"), BsonIgnoreIfDefault] public bool PublishToWeb { get; set; }
 
+    /// <summary>
+    /// The recording that narrates this lesson, and the anchors tying it to the animation.
+    /// Absent means there is none, and the player runs on its own clock as it always did.
+    /// </summary>
+    [BsonElement("narration"), BsonIgnoreIfNull] public Narration? Narration { get; set; }
+
     // ---- editorial bookkeeping, all written by the server -------------------------------
     [BsonElement("createdAt"), BsonIgnoreIfNull] public DateTime? CreatedAt { get; set; }
     [BsonElement("updatedAt"), BsonIgnoreIfNull] public DateTime? UpdatedAt { get; set; }
@@ -122,6 +128,39 @@ public sealed class InsightDocument
 }
 
 [BsonIgnoreExtraElements]
+/// <summary>
+/// A lesson's recorded voice, and where it meets the animation.
+///
+/// <para>
+/// Two clocks. The recording runs at the speed a person talks; the animation runs on the timings
+/// the content describes, where a 16 second timeout really is 16 seconds. Neither can be
+/// stretched to fit the other - speeding the voice up sounds wrong, stretching the animation
+/// makes the numbers it teaches a lie - so they are pinned together at named moments and the
+/// time between is mapped straight across.
+/// </para>
+/// </summary>
+public sealed class Narration
+{
+    /// <summary>Where the audio file is. Absolute, because it is not served by this API.</summary>
+    [BsonElement("url")] public string Url { get; set; } = "";
+
+    /// <summary>Seconds of recording. Stored because a phone should not have to load the file
+    /// to know how long it is.</summary>
+    [BsonElement("durationSeconds"), BsonIgnoreIfDefault] public double DurationSeconds { get; set; }
+
+    [BsonElement("anchors")] public List<NarrationAnchor> Anchors { get; set; } = [];
+}
+
+/// <summary>One moment in the recording pinned to one moment in the animation.</summary>
+public sealed class NarrationAnchor
+{
+    /// <summary>Seconds into the recording.</summary>
+    [BsonElement("audio")] public double Audio { get; set; }
+
+    /// <summary>Seconds into the animation that moment should show.</summary>
+    [BsonElement("animation")] public double Animation { get; set; }
+}
+
 public sealed class FurtherReading
 {
     [BsonElement("label")] public string Label { get; set; } = "";

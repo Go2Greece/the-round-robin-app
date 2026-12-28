@@ -82,6 +82,9 @@ public sealed class InsightDetail
     /// <summary>Tick to give this lesson a page on the website. The address comes from the slug.</summary>
     public bool PublishToWeb { get; set; }
 
+    /// <summary>The recorded voice, if one has been attached.</summary>
+    public NarrationDto? Narration { get; set; }
+
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public DateTime? GeneratedAt { get; set; }
@@ -102,6 +105,27 @@ public sealed class InsightDetail
 
     /// <summary>Anything the current content gets wrong for its template. Empty when it will render.</summary>
     public List<string> ContentProblems { get; set; } = [];
+}
+
+/// <summary>A lesson's recorded voice, as it crosses HTTP.</summary>
+public sealed class NarrationDto
+{
+    [Required(ErrorMessage = "Give the narration a URL, or remove it.")]
+    [Url(ErrorMessage = "The narration URL does not look like an address.")]
+    public string Url { get; set; } = "";
+
+    public double DurationSeconds { get; set; }
+
+    public List<NarrationAnchorDto> Anchors { get; set; } = [];
+}
+
+public sealed class NarrationAnchorDto
+{
+    [Range(0, 36000, ErrorMessage = "An anchor's audio time must be a number of seconds.")]
+    public double Audio { get; set; }
+
+    [Range(0, 36000, ErrorMessage = "An anchor's animation time must be a number of seconds.")]
+    public double Animation { get; set; }
 }
 
 public sealed class FurtherReadingDto
@@ -191,6 +215,12 @@ public sealed class InsightRequest : IValidatableObject
     /// reading. The address is built from the slug, so there is nothing else to fill in.
     /// </summary>
     public bool PublishToWeb { get; set; }
+
+    /// <summary>
+    /// The recorded voice. Null leaves whatever is stored alone; a narration with an empty URL
+    /// removes it, which is the same shape the further reading uses.
+    /// </summary>
+    public NarrationDto? Narration { get; set; }
 
     /// <summary>
     /// The version the caller loaded. The update is refused if the stored version has moved on,

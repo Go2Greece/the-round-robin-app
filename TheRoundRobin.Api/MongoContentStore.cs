@@ -79,7 +79,11 @@ public sealed class MongoContentStore : IContentStore
 
         // Added on purpose: the app needs it to decide whether to show the website link.
         // Everything in this list is a deliberate decision to make a field public.
-        "publishToWeb"
+        "publishToWeb",
+
+        // The app needs the recording and its anchors to play a lesson narrated. Added on
+        // purpose, like every other entry here.
+        "narration"
     ];
 
     /// <summary>A lesson in a list: no animation and no teaching text, so the list stays small.</summary>

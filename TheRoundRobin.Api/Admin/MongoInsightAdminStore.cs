@@ -228,6 +228,12 @@ public sealed class MongoInsightAdminStore(
             Further = source.Further is null ? null
                 : new FurtherReading { Label = source.Further.Label, Url = source.Further.Url },
             PublishToWeb = source.PublishToWeb,
+            Narration = source.Narration is null ? null : new Narration
+            {
+                Url = source.Narration.Url,
+                DurationSeconds = source.Narration.DurationSeconds,
+                Anchors = [.. source.Narration.Anchors.Select(a => new NarrationAnchor { Audio = a.Audio, Animation = a.Animation })]
+            },
 
             // A copy starts clean: it is not approved, not published and carries no history.
             Status = LessonStatuses.Store(LessonStatus.Draft),
@@ -564,6 +570,20 @@ public sealed class MongoInsightAdminStore(
         // means false. There is no "leave it alone" state to preserve, which is the right shape
         // for a checkbox and the wrong shape for the nullable fields above it.
         doc.PublishToWeb = r.PublishToWeb;
+
+        // Null leaves the recording alone; an empty URL removes it. The same shape the further
+        // reading uses, so there is one rule for "clear this" on the form rather than two.
+        if (r.Narration is not null)
+            doc.Narration = string.IsNullOrWhiteSpace(r.Narration.Url) ? null : new Narration
+            {
+                Url = r.Narration.Url.Trim(),
+                DurationSeconds = r.Narration.DurationSeconds,
+                // Sorted here rather than trusted from the caller: the player walks them in
+                // order and an out-of-order pair would map time backwards.
+                Anchors = [.. r.Narration.Anchors
+                    .Select(a => new NarrationAnchor { Audio = a.Audio, Animation = a.Animation })
+                    .OrderBy(a => a.Audio)]
+            };
     }
 
     /// <summary>
@@ -601,6 +621,7 @@ public sealed class MongoInsightAdminStore(
             .Set(x => x.Body, doc.Body)
             .Set(x => x.Further, doc.Further)
             .Set(x => x.PublishToWeb, doc.PublishToWeb)
+            .Set(x => x.Narration, doc.Narration)
             .Set(x => x.CreatedAt, doc.CreatedAt ?? doc.UpdatedAt)
             .Set(x => x.GeneratedAt, doc.GeneratedAt)
             .Set(x => x.ReviewedAt, doc.ReviewedAt)
@@ -806,6 +827,12 @@ public sealed class MongoInsightAdminStore(
             Further = d.Further is null ? null
                 : new FurtherReadingDto { Label = d.Further.Label, Url = d.Further.Url },
             PublishToWeb = d.PublishToWeb,
+            Narration = d.Narration is null ? null : new NarrationDto
+            {
+                Url = d.Narration.Url,
+                DurationSeconds = d.Narration.DurationSeconds,
+                Anchors = [.. d.Narration.Anchors.Select(a => new NarrationAnchorDto { Audio = a.Audio, Animation = a.Animation })]
+            },
             CreatedAt = d.CreatedAt,
             UpdatedAt = d.UpdatedAt,
             GeneratedAt = d.GeneratedAt,
