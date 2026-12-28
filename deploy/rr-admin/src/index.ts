@@ -19,7 +19,7 @@ const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
 
 interface Env {
   ADMIN_CONTAINER: DurableObjectNamespace<AdminContainer>;
-  AdminApi__BaseUrl: string;
+  AdminApi__BaseAddress: string;
   AdminApi__ReadOnlyKey: string;
   AdminApi__ReadWriteKey: string;
   AdminAuthentication__PasswordHash: string;
@@ -137,7 +137,7 @@ export class AdminContainer extends DurableObject<Env> {
 }
 
 const CONTAINER_ENV = [
-  "AdminApi__BaseUrl",
+  "AdminApi__BaseAddress",
   "AdminApi__ReadOnlyKey",
   "AdminApi__ReadWriteKey",
   "AdminAuthentication__PasswordHash",
