@@ -352,3 +352,61 @@ the throttle whether this address is locked out rather than believe the URL. The
 cannot be faked, cannot linger, and tells the truth about the time remaining.
 
 Blocked on nothing. It is small, and it is worth doing before anyone else uses the Admin.
+
+## Tomorrow: the app on the phone, with Graham's voice
+
+Graham's goal, in his words: get it on his phone to see what it looks like, with narration that is
+a nice human voice and his own. A thousand subscribers in six months.
+
+**Two clicks first**, both in the Admin's new Templates page:
+
+1. Publish `state-timeline`. It is in Atlas as a draft.
+2. Withdraw `monitor-state`. Same template under its old, too-specific name. Withdraw rather than
+   delete, because nothing deletes a template: a lesson naming one must always find it.
+
+Then Request changes on `f5-how-a-health-monitor-marks-a-pool-member-down`, which is Awaiting
+Review. That puts it in `list_revision_requests`, which is the only way Claude can touch it. Move
+it to `state-timeline`, rewrite the body for a state diagram rather than a ladder, and fix the
+fault Graham spotted: Member 3 is probed and never answers, so it reads as a second failure.
+
+### The voiceover, settled in principle and not built
+
+**Two clocks, and neither can be the other.** The narration of this lesson runs about 24 seconds.
+The diagram's timeline is 80 seconds of *monitored* time: 5-second probe intervals, a 16-second
+timeout. Stretch the diagram to the voice and the timeout becomes 4.7 seconds; stretch the voice
+to the diagram and nobody can speak that slowly. So the audio is the clock in wall time, and a
+handful of anchors map it onto diagram time:
+
+```
+voice  0.0s -> diagram  0s
+voice  5.7s -> diagram 33s
+voice 11.6s -> diagram 49s
+voice 18.9s -> diagram 63s
+voice 23.8s -> diagram 80s
+```
+
+Between anchors it interpolates. The payoff is that dwelling on a point holds the diagram there:
+he is not reading to a stopwatch. Proved in a prototype (audio element as the clock, scrubbing
+included, no page errors); not in the app.
+
+**What is built:** nothing in the product. `prefs.narration` toggles a speaker button that plays
+nothing. `RR.Player` counts frames with `requestAnimationFrame`, so `t` has to come from
+`audio.currentTime` instead, or the two drift within seconds.
+
+**What is still open:**
+- Where the anchors come from. Transcription gives word timings; if the captions are read as the
+  script the match is automatic, and if he talks freely someone marks them. Not decided.
+- Storage. R2 and a URL on the lesson is most of it. No bucket, no field, no upload page.
+- `durationSeconds` is typed today and the audio should supply the wall duration. The diagram
+  timeline stays authored, because it is monitored time.
+
+### Before it can go on the phone
+
+- `RR.config.apiBase` is still `http://10.0.2.2:5080`. It has to be the Cloudflare HTTPS address.
+- `android:usesCleartextTraffic="true"` comes off at the same time.
+- Both matter more than usual now: the app downloads and executes template JavaScript.
+
+### Worth keeping
+
+`GET /__build` on any of the four Workers says which build is actually *running*, which is a
+different question from which is deployed. Two days went mostly on not being able to ask it.
