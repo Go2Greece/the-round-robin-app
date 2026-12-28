@@ -20,6 +20,7 @@ const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
 interface Env {
   ADMIN_CONTAINER: DurableObjectNamespace<AdminContainer>;
   AdminApi__BaseAddress: string;
+  AdminApi__BaseUrl: string;
   AdminApi__ReadOnlyKey: string;
   AdminApi__ReadWriteKey: string;
   AdminAuthentication__PasswordHash: string;
@@ -132,12 +133,25 @@ export class AdminContainer extends DurableObject<Env> {
       const value = e[key];
       if (typeof value === "string" && value.length > 0) out[key] = value;
     }
+
+    // The option the Admin actually binds is AdminApi:BaseAddress. If only the older name is
+    // set, carry it across, so the container is configured either way.
+    if (!out["AdminApi__BaseAddress"] && out["AdminApi__BaseUrl"]) {
+      out["AdminApi__BaseAddress"] = out["AdminApi__BaseUrl"];
+    }
+    delete out["AdminApi__BaseUrl"];
+
     return out;
   }
 }
 
 const CONTAINER_ENV = [
   "AdminApi__BaseAddress",
+  // Accepted as well, and copied onto BaseAddress below. I first told Graham to name this secret
+  // AdminApi__BaseUrl, which is not what AdminApiOptions reads, and the dashboard still holds
+  // that name. Taking either one means the deployment does not depend on which of us renames
+  // first, and costs nothing once both agree.
+  "AdminApi__BaseUrl",
   "AdminApi__ReadOnlyKey",
   "AdminApi__ReadWriteKey",
   "AdminAuthentication__PasswordHash",
