@@ -74,6 +74,7 @@ else
                     }
                 </td>
                 <td class="right">
+                    <a asp-action="Edit" asp-route-name="@t.Name" class="btn">Edit</a>
                     @if (t.IsDraft)
                     {
                         <form method="post" asp-action="Publish" asp-route-name="@t.Name" class="inline">

@@ -64,16 +64,57 @@ public sealed class TemplateDraftStore(MongoConnection mongo)
             : new TemplateWriteResult(TemplateWriteStatus.Ok, null, updated);
     }
 
-    public async Task<TemplateWriteResult> CreateDraftAsync(NewTemplateRequest request, CancellationToken ct)
+    /// <summary>
+    /// Changes a template that already exists.
+    ///
+    /// <para>
+    /// Editing a published template changes how every published lesson using it draws, which is
+    /// why the version is incremented on every save and why the page says so before you press
+    /// it. The status is deliberately left alone: forcing an edit back to draft would pull a
+    /// working animation out of the app the moment someone fixed a typo in its summary.
+    /// </para>
+    /// </summary>
+    public async Task<TemplateWriteResult> UpdateAsync(string name, NewTemplateRequest request, CancellationToken ct)
     {
-        var name = (request.Name ?? "").Trim().ToLowerInvariant();
+        var existing = await Docs.Find(d => d.Name == name).FirstOrDefaultAsync(ct);
+        if (existing is null)
+            return new TemplateWriteResult(TemplateWriteStatus.Invalid, $"No template called \"{name}\".");
 
-        // The name is a key: lessons name their template as a string and the $lookup joins on it,
-        // so it has to survive a URL and a Mongo field match unchanged.
-        if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[a-z0-9]+(-[a-z0-9]+)*$"))
-            return new TemplateWriteResult(TemplateWriteStatus.Invalid,
-                "A template name is lower-case letters, digits and single hyphens, e.g. \"monitor-state\".");
+        // The name is the join key between a lesson and its template, so it is not editable here.
+        // Renaming one means creating the new name and withdrawing the old, which is a decision
+        // rather than an edit.
+        var checks = Validate(name, request);
+        if (checks is not null) return checks;
 
+        BsonDocument schema;
+        try
+        {
+            schema = BsonDocument.Parse(request.Schema!.ToJsonString());
+        }
+        catch (Exception e)
+        {
+            return new TemplateWriteResult(TemplateWriteStatus.Invalid, "The schema is not valid JSON: " + e.Message);
+        }
+
+        var updated = await Docs.FindOneAndUpdateAsync<TemplateDocument>(
+            Builders<TemplateDocument>.Filter.Eq(d => d.Name, name),
+            Builders<TemplateDocument>.Update
+                .Set(d => d.Summary, (request.Summary ?? "").Trim())
+                .Set(d => d.Renderer, request.Renderer)
+                .Set(d => d.Css, request.Css ?? "")
+                .Set(d => d.Schema, schema)
+                .Set(d => d.Rules, request.Rules ?? [])
+                .Set(d => d.UpdatedAt, DateTime.UtcNow)
+                .Inc(d => d.Version, 1),
+            new FindOneAndUpdateOptions<TemplateDocument> { ReturnDocument = ReturnDocument.After },
+            ct);
+
+        return new TemplateWriteResult(TemplateWriteStatus.Ok, null, updated);
+    }
+
+    /// <summary>The checks a template must pass whether it is new or edited.</summary>
+    private static TemplateWriteResult? Validate(string name, NewTemplateRequest request)
+    {
         if (string.IsNullOrWhiteSpace(request.Renderer))
             return new TemplateWriteResult(TemplateWriteStatus.Invalid, "A template needs a renderer.");
 
@@ -86,6 +127,22 @@ public sealed class TemplateDraftStore(MongoConnection mongo)
 
         if (request.Schema is null)
             return new TemplateWriteResult(TemplateWriteStatus.Invalid, "A template needs a JSON Schema.");
+
+        return null;
+    }
+
+    public async Task<TemplateWriteResult> CreateDraftAsync(NewTemplateRequest request, CancellationToken ct)
+    {
+        var name = (request.Name ?? "").Trim().ToLowerInvariant();
+
+        // The name is a key: lessons name their template as a string and the $lookup joins on it,
+        // so it has to survive a URL and a Mongo field match unchanged.
+        if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[a-z0-9]+(-[a-z0-9]+)*$"))
+            return new TemplateWriteResult(TemplateWriteStatus.Invalid,
+                "A template name is lower-case letters, digits and single hyphens, e.g. \"monitor-state\".");
+
+        var checks = Validate(name, request);
+        if (checks is not null) return checks;
 
         var existing = await Docs.Find(d => d.Name == name).FirstOrDefaultAsync(ct);
         if (existing is not null)

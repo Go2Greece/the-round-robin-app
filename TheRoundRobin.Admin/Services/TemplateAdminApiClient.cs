@@ -16,6 +16,9 @@ public sealed class TemplateAdminApiClient(AdminApiClient api)
     public Task<ApiResult<TemplateDetail>> GetAsync(string name, CancellationToken ct) =>
         api.GetAsync<TemplateDetail>($"{Path}/{name}", ct);
 
+    public Task<ApiResult<object>> SaveAsync(string name, object body, CancellationToken ct) =>
+        api.PutAsync<object>($"{Path}/{name}", body, ct);
+
     public Task<ApiResult<object>> PublishAsync(string name, CancellationToken ct) =>
         api.PostAsync<object>($"{Path}/{name}/publish", new { }, ct);
 

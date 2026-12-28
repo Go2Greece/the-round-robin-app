@@ -66,7 +66,15 @@ public sealed class AdminApiClient(IHttpClientFactory factory, ILogger<AdminApiC
 
         if (response.IsSuccessStatusCode)
         {
-            if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength is 0 or null)
+            // Only 204 and an explicit zero mean there is no body. A NULL ContentLength does
+            // NOT: it is what a chunked response has, and ASP.NET Core chunks as soon as it
+            // cannot work the length out up front, which for a list means as soon as the list
+            // grows. Treating null as empty returned default(T) — null for a List — and the
+            // Templates page rendered that as "No templates" while seven sat in the database.
+            // It worked at five templates and broke at seven, which is the worst kind of bug:
+            // one that arrives because the data grew. Every module here reads through this
+            // method, so every list in the Admin had it.
+            if (response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength is 0)
                 return ApiResult<T>.Success(default, status);
 
             try

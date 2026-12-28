@@ -62,6 +62,23 @@ public sealed class AdminTemplatesController(TemplateDraftStore store, ITemplate
         });
     }
 
+    /// <summary>
+    /// Changes a template that exists. The name is not editable: it is the join key between a
+    /// lesson and its template, so renaming means creating the new name and withdrawing the
+    /// old, which is a decision rather than an edit.
+    /// </summary>
+    [HttpPut("{name}")]
+    [Authorize(AuthenticationSchemes = ApiKeyDefaults.Scheme, Policy = ApiKeyDefaults.WritePolicy)]
+    public async Task<ActionResult<object>> Update(string name, [FromBody] NewTemplateRequest request, CancellationToken ct)
+    {
+        var result = await store.UpdateAsync(name, request, ct);
+        if (result.Status is not TemplateWriteStatus.Ok) return BadRequest(new { error = result.Problem });
+
+        source.Forget();
+        var doc = result.Value!;
+        return Ok(new { name = doc.Name, version = doc.Version, status = doc.Status });
+    }
+
     [HttpPost("{name}/publish")]
     [Authorize(AuthenticationSchemes = ApiKeyDefaults.Scheme, Policy = ApiKeyDefaults.WritePolicy)]
     public Task<ActionResult<object>> Publish(string name, CancellationToken ct) => Move(name, "published", ct);

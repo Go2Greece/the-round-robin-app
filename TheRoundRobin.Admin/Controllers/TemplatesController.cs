@@ -49,6 +49,77 @@ public sealed class TemplatesController(TemplateAdminApiClient templates) : Cont
         return View(result.Value);
     }
 
+    [HttpGet("{name}/edit")]
+    public async Task<IActionResult> Edit(string name, CancellationToken ct)
+    {
+        var result = await templates.GetAsync(name, ct);
+        if (!result.Ok || result.Value is null)
+        {
+            TempData["Error"] = result.Message;
+            return RedirectToAction(nameof(Index));
+        }
+
+        var t = result.Value;
+        return View(new TemplateEditForm
+        {
+            Name = t.Name,
+            Status = t.Status,
+            Version = t.Version,
+            Summary = t.Summary,
+            Renderer = t.Renderer,
+            Css = t.Css,
+            // Pretty-printed, because this is edited by a person in a textarea and a single
+            // line of minified JSON is not editable by anyone.
+            SchemaJson = Pretty(t.Schema),
+            RulesJson = Pretty(t.Rules)
+        });
+    }
+
+    [HttpPost("{name}/edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(string name, TemplateEditForm form, CancellationToken ct)
+    {
+        form.Name = name;
+        if (!ModelState.IsValid) return View(form);
+
+        // The two JSON boxes are parsed here rather than posted blind, so a typo comes back as
+        // "the schema is not valid JSON" against the box that holds it, not as a 400 from the
+        // API with no idea which field was wrong.
+        System.Text.Json.Nodes.JsonNode? schema, rules;
+        try { schema = System.Text.Json.Nodes.JsonNode.Parse(form.SchemaJson); }
+        catch (Exception e) { ModelState.AddModelError(nameof(form.SchemaJson), "Not valid JSON: " + e.Message); return View(form); }
+        try { rules = System.Text.Json.Nodes.JsonNode.Parse(string.IsNullOrWhiteSpace(form.RulesJson) ? "[]" : form.RulesJson); }
+        catch (Exception e) { ModelState.AddModelError(nameof(form.RulesJson), "Not valid JSON: " + e.Message); return View(form); }
+
+        var result = await templates.SaveAsync(name, new
+        {
+            name,
+            summary = form.Summary,
+            renderer = form.Renderer,
+            css = form.Css,
+            schema,
+            rules
+        }, ct);
+
+        if (!result.Ok)
+        {
+            ModelState.AddModelError(string.Empty, result.Message ?? "The save was refused.");
+            return View(form);
+        }
+
+        TempData["Success"] = $"\"{name}\" saved." +
+            (form.IsDraft ? "" : " It is published, so every lesson using it draws the new way from now on.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Indented JSON for a textarea. Bad JSON is returned as-is so it can be repaired.</summary>
+    private static string Pretty(System.Text.Json.Nodes.JsonNode? node)
+    {
+        if (node is null) return "";
+        try { return node.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }); }
+        catch (Exception) { return node.ToString(); }
+    }
+
     [HttpPost("{name}/publish")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Publish(string name, CancellationToken ct)

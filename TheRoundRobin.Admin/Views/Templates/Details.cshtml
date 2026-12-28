@@ -22,7 +22,7 @@
 </div>
 
 <p class="sub">
-    Version @Model.Version · @Model.Rules rules · renderer @Model.RendererBytes bytes · CSS @Model.CssBytes bytes.
+    Version @Model.Version · renderer @Model.Renderer.Length bytes · CSS @Model.Css.Length bytes.
     @if (Model.IsDraft)
     {
         <text>
@@ -33,6 +33,7 @@
 </p>
 
 <div class="actions">
+    <a asp-action="Edit" asp-route-name="@Model.Name" class="btn btn-primary">Edit</a>
     @if (Model.IsDraft)
     {
         <form method="post" asp-action="Publish" asp-route-name="@Model.Name" class="inline">

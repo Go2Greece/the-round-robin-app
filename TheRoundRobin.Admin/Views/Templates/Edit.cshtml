@@ -1,0 +1,74 @@
+@model TemplateEditForm
+@{
+    ViewData["Title"] = "Edit " + Model.Name;
+    ViewData["Nav"] = "Templates";
+}
+
+<div class="head">
+    <div>
+        <h1>Edit <code>@Model.Name</code></h1>
+        <p class="sub">
+            The name is fixed: a lesson names its template as a string, so renaming one would
+            orphan every lesson using it. To rename, add the new name and withdraw this one.
+        </p>
+    </div>
+    <div class="head-side">
+        <span class="stamp">Version @Model.Version</span>
+    </div>
+</div>
+
+@if (!Model.IsDraft)
+{
+    <p class="bad">
+        This template is published. Saving changes how <strong>every published lesson that uses
+        it</strong> draws, on the next phone that opens one. If you want to work on it safely,
+        withdraw it first.
+    </p>
+}
+
+<form method="post" novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="bad"></div>
+
+    <div class="field">
+        <label asp-for="Summary">What it draws</label>
+        <p class="hint">One line, shown in the template picker. Say the shape, not the technology.</p>
+        <input asp-for="Summary" class="wide" />
+        <span asp-validation-for="Summary" class="bad"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Renderer">Renderer</label>
+        <p class="hint">
+            The JavaScript the app downloads and runs. It must assign to
+            <code>RR.templates['@Model.Name']</code>, which the API checks before saving.
+        </p>
+        <textarea asp-for="Renderer" rows="22" spellcheck="false" class="code-edit"></textarea>
+        <span asp-validation-for="Renderer" class="bad"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Css">CSS</label>
+        <p class="hint">Prefix every selector so it cannot reach the app's own shell.</p>
+        <textarea asp-for="Css" rows="12" spellcheck="false" class="code-edit"></textarea>
+    </div>
+
+    <div class="field">
+        <label asp-for="SchemaJson">JSON Schema</label>
+        <p class="hint">What an author may supply. Require every field the renderer reads.</p>
+        <textarea asp-for="SchemaJson" rows="16" spellcheck="false" class="code-edit"></textarea>
+        <span asp-validation-for="SchemaJson" class="bad"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="RulesJson">Rules</label>
+        <p class="hint">What a schema cannot express. An array; use <code>[]</code> for none.</p>
+        <textarea asp-for="RulesJson" rows="12" spellcheck="false" class="code-edit"></textarea>
+        <span asp-validation-for="RulesJson" class="bad"></span>
+    </div>
+
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a asp-action="Index" class="btn">Cancel</a>
+    </div>
+</form>
