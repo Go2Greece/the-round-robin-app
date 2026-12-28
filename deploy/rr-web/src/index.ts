@@ -76,12 +76,23 @@ export class WebContainer extends DurableObject<Env> {
     const wanted = this.containerEnv();
     const fingerprint = await sha256(JSON.stringify(Object.entries(wanted).sort()));
     const started = await this.ctx.storage.get<string>("envFingerprint");
-    if (container.running && started !== undefined && started !== fingerprint) {
+
+    // Two cases restart it. The obvious one is a fingerprint that no longer matches. The other
+    // is no fingerprint at all beside a running container, which is what happens the first time
+    // this code meets a container started by an older version of the Worker: its environment is
+    // unknown and probably stale, so it is replaced once rather than trusted forever. Without
+    // that second case the fingerprint is never written for such a container and the check can
+    // never fire, which is exactly the hole that left the Admin on localhost:5080 through four
+    // correct secrets and several deployments.
+    if (container.running && started !== fingerprint) {
       await container.destroy();
     }
 
+    // Written whether or not a container had to be started, so the next request has something
+    // to compare against.
+    await this.ctx.storage.put("envFingerprint", fingerprint);
+
     if (!container.running) {
-      await this.ctx.storage.put("envFingerprint", fingerprint);
       container.start({
         image: container.images.base,
         // "basic" is 1/4 vCPU, 1 GiB, 4 GB disk. "lite" is 256 MiB, which ASP.NET Core will
