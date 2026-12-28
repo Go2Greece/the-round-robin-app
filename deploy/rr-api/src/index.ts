@@ -148,7 +148,11 @@ const CONTAINER_ENV = [
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     // One named instance, so the site is one container rather than one per visitor.
-    const id = env.API_CONTAINER.idFromName("singleton");
+    // Bumped deliberately. A container keeps running across Worker deployments and reads its
+    // environment only when it starts, so secrets added later never reached the process; naming
+    // a new Durable Object is the one move that is certain to give us a container that has
+    // never run. Bump the suffix again if a secret ever has to be forced through.
+    const id = env.API_CONTAINER.idFromName("singleton-2");
     return env.API_CONTAINER.get(id).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
