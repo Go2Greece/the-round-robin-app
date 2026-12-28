@@ -14,6 +14,13 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
 
+  // The deployed version's id, read in src/index.ts and folded into the container's fingerprint.
+  // Without it a new build publishes a new Worker and a new image, and the container that is
+  // already running keeps serving the OLD code: the Durable Object reuses it because nothing
+  // about its environment changed. That is how the Templates module deployed cleanly and did
+  // not appear. With it, every deployment restarts the container exactly once.
+  "version_metadata": { "binding": "CF_VERSION" },
+
   "containers": [
     {
       "class_name": "AdminContainer",

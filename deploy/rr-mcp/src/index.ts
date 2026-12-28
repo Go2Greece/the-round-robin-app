@@ -18,6 +18,10 @@ const PORT = 8080;
 const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
 
 interface Env {
+  // Set by "version_metadata" in wrangler.jsonc: {id, tag, timestamp} for the deployed
+  // version. Its id changes on every deployment, which is what makes a code change restart
+  // the container.
+  CF_VERSION: { id: string; tag?: string; timestamp?: string };
   MCP_CONTAINER: DurableObjectNamespace<McpContainer>;
   RoundRobin__ApiBase: string;
   RoundRobin__ContentKey: string;
@@ -76,8 +80,18 @@ export class McpContainer extends DurableObject<Env> {
     // from the one the running container was started with, the container is stopped and started
     // again with the new values. A secret change now takes effect on the next request.
     const wanted = this.containerEnv();
-    const fingerprint = await sha256(JSON.stringify(Object.entries(wanted).sort()));
-    const started = await this.ctx.storage.get<string>("envFingerprint");
+
+    // The deployed version's id is part of the fingerprint, not just the environment. A new
+    // build publishes a new Worker and a new container image, but changes nothing about the
+    // environment, so an environment-only fingerprint matched and the Durable Object went on
+    // reusing the container built from the PREVIOUS image. That is exactly how the Templates
+    // module deployed, reported Ready, and did not exist at runtime: the API answered 404 for
+    // a route that was sitting in the deployed image. Including the version id costs one
+    // restart per deployment, which is the thing a deployment is supposed to do.
+    const version =
+      ((this.env as Record<string, unknown>).CF_VERSION as { id?: string } | undefined)?.id ?? "unknown";
+    const fingerprint = await sha256(JSON.stringify([version, ...Object.entries(wanted).sort()]));
+    const started = await this.ctx.storage.get<string>("containerFingerprint");
 
     // Two cases restart it. The obvious one is a fingerprint that no longer matches. The other
     // is no fingerprint at all beside a running container, which is what happens the first time
@@ -92,7 +106,7 @@ export class McpContainer extends DurableObject<Env> {
 
     // Written whether or not a container had to be started, so the next request has something
     // to compare against.
-    await this.ctx.storage.put("envFingerprint", fingerprint);
+    await this.ctx.storage.put("containerFingerprint", fingerprint);
 
     if (!container.running) {
       container.start({
