@@ -169,6 +169,12 @@ saved, because its container had never restarted. Worse, every attempt to test i
 five-minute inactivity timer and kept it alive. A redeploy rolls the container; polling it does
 the opposite of what you want.
 
+**Adding a secret does not restart the container.** Saving one in the dashboard creates a new
+Worker version, listed as a **Dashboard** deployment, and the container keeps running with the
+environment it started with. Only a **Build** deployment rolls it. The Admin went on reporting
+"No administrator password is configured" through four saved secrets for exactly this reason.
+Push a commit, or retry the last Build deployment; a Dashboard row's menu offers only View logs.
+
 **Set a secret as Secret, not Variable.** `Mongo__ConnectionString` went in as a plain variable
 first and its value was then displayed in full on the settings page.
 
