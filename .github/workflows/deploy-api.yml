@@ -1,4 +1,4 @@
-# TheRoundRobin.Api -> api.rr.proxy.com
+# TheRoundRobin.Api -> api.rr.approxee.eu
 #
 # Only this project's paths trigger it, which is what keeps one repository from rebuilding four
 # Workers on every commit. The alternative is Cloudflare's own build watch paths, which do the

@@ -46,10 +46,10 @@ Each project becomes a Worker in front of a Durable Object in front of a contain
 ASP.NET Core app. That is the only route Cloudflare offers; the Worker is not optional.
 
 ```
-  api.rr.proxy.com   -> Worker -> Durable Object -> container: TheRoundRobin.Api
-  admin.rr.proxy.com -> Worker -> Durable Object -> container: TheRoundRobin.Admin
-  mcp.rr.proxy.com   -> Worker -> Durable Object -> container: TheRoundRobin.Mcp
-  rr.proxy.com       -> Worker -> Durable Object -> container: TheRoundRobin.Web
+  api.rr.approxee.eu   -> Worker -> Durable Object -> container: TheRoundRobin.Api
+  admin.rr.approxee.eu -> Worker -> Durable Object -> container: TheRoundRobin.Admin
+  mcp.rr.approxee.eu   -> Worker -> Durable Object -> container: TheRoundRobin.Mcp
+  rr.approxee.eu       -> Worker -> Durable Object -> container: TheRoundRobin.Web
 ```
 
 Four Workers, four containers, one repository, one solution. `TheRoundRobin` (the MAUI app) and
@@ -92,7 +92,7 @@ the MCP answers `/health` without a token and 401/200 without and with one.
 ## What only you can do
 
 1. **Put the account on the Workers Paid plan.** $5/month. Containers do not exist without it.
-2. **Add the zone.** `proxy.com` has to be a zone in the account, with its nameservers at
+2. **Add the zone.** `approxee.eu` has to be a zone in the account, with its nameservers at
    Cloudflare, before any custom hostname works.
 3. **Create the API token.** Dashboard, Account API tokens, Create Token, Custom, permission
    policy **Edit Cloudflare Workers**, scoped to this account. Give me nothing: put it straight
@@ -108,14 +108,14 @@ the MCP answers `/health` without a token and 401/200 without and with one.
 
 ## Order, and what "verified" means at each step
 
-1. **API** to `api.rr.proxy.com`. Verified when `/api/vendors` answers over HTTPS from outside and
+1. **API** to `api.rr.approxee.eu`. Verified when `/api/vendors` answers over HTTPS from outside and
    returns the six vendors from Atlas.
-2. **Admin** to `admin.rr.proxy.com`. Verified when you can sign in and the Lessons page lists the
+2. **Admin** to `admin.rr.approxee.eu`. Verified when you can sign in and the Lessons page lists the
    real lessons through the hosted API.
 3. **MCP** stays local, repointed at the hosted API. Verified when `list_vendors` answers.
-4. **Web** to `rr.proxy.com`. Verified when the page renders with its diagram.
+4. **Web** to `rr.approxee.eu`. Verified when the page renders with its diagram.
 
-Then, and only then, `apiBase` in the app moves to `https://api.rr.proxy.com` and
+Then, and only then, `apiBase` in the app moves to `https://api.rr.approxee.eu` and
 `usesCleartextTraffic` comes off.
 
 ## Rough cost
