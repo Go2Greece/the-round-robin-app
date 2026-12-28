@@ -145,6 +145,28 @@ export class WebContainer extends DurableObject<Env> {
     this.ctx.waitUntil(this.monitoring);
   }
 
+  /** What this Durable Object knows about the build it is running. See the /__build route. */
+  async buildInfo(): Promise<{
+    workerVersion: string | null;
+    versionBindingPresent: boolean;
+    containerFingerprint: string | null;
+    containerRunning: boolean;
+  }> {
+    const version =
+      ((this.env as Record<string, unknown>).CF_VERSION as { id?: string } | undefined)?.id ?? null;
+    const stored = await this.ctx.storage.get<string>("containerFingerprint");
+    // A plain object, not a Response: this crosses a Durable Object RPC boundary, and a plain
+    // object is the thing that is certain to survive it.
+    return {
+      // null means the version_metadata binding is not arriving, in which case the fingerprint
+      // cannot notice a code change and a container would be reused across deployments.
+      workerVersion: version,
+      versionBindingPresent: version !== null,
+      containerFingerprint: stored ? stored.slice(0, 12) : null,
+      containerRunning: this.ctx.container?.running ?? false
+    };
+  }
+
   private containerEnv(): Record<string, string> {
     const e = this.env as Record<string, unknown>;
     const out: Record<string, string> = {};
@@ -169,6 +191,16 @@ export default {
     // environment only when it starts, so secrets added later never reached the process; naming
     // a new Durable Object is the one move that is certain to give us a container that has
     // never run. Bump the suffix again if a secret ever has to be forced through.
+    // Which build is actually running, answered by the Worker without waking the container.
+    // Needed because "deployed" and "running" are different things here: a container survives
+    // a deployment, and today a build went Ready while the previous image went on serving. It
+    // reports no secret: the version id is public in the dashboard, and the fingerprint is a
+    // hash shown only as a prefix, enough to tell "same as before" from "changed".
+    if (new URL(request.url).pathname === "/__build") {
+      const o = env.WEB_CONTAINER.get(env.WEB_CONTAINER.idFromName("singleton-2"));
+      return Response.json(await o.buildInfo());
+    }
+
     const id = env.WEB_CONTAINER.idFromName("singleton-2");
     return env.WEB_CONTAINER.get(id).fetch(request);
   },
