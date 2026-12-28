@@ -67,6 +67,13 @@
       h += '<div class="viz' + (st().prefs.stickyDiagram ? ' sticky' : '') + '"><div class="stage-frame" id="stage"></div><div id="player"></div></div>';
       doc.body.forEach(function (p) { h += '<p class="body">' + RR.rich(p) + '</p>'; });
       if (doc.further) h += '<a class="further" href="' + esc(doc.further.url) + '" target="_blank" rel="noopener">Further reading: ' + esc(doc.further.label) + ' ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
+
+      // The lesson's own page on the website, for reading it on a computer, printing it or
+      // sending it on. The address is built from the slug rather than stored, so it cannot
+      // point somewhere the lesson no longer is.
+      if (doc.publishToWeb && doc.slug) {
+        h += '<a class="further web-page" href="' + esc((RR.config && RR.config.webBase ? RR.config.webBase : '') + '/lesson/' + doc.slug) + '" target="_blank" rel="noopener">Read the full page on approxee.eu ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
+      }
     } else {
       h += lessonNote(id) ||
         '<div class="placeholder">Sample content for this insight is not included in the test build. Open Understanding OneConnect on the F5 tab, or virtual server precedence in History, to see the two finished templates.</div>';

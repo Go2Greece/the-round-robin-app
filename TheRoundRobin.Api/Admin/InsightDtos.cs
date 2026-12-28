@@ -79,6 +79,9 @@ public sealed class InsightDetail
     public List<string> Body { get; set; } = [];
     public FurtherReadingDto? Further { get; set; }
 
+    /// <summary>Tick to give this lesson a page on the website. The address comes from the slug.</summary>
+    public bool PublishToWeb { get; set; }
+
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public DateTime? GeneratedAt { get; set; }
@@ -182,6 +185,12 @@ public sealed class InsightRequest : IValidatableObject
     public List<string>? Body { get; set; }
 
     public FurtherReadingDto? Further { get; set; }
+
+    /// <summary>
+    /// Tick to give this lesson a page on the website, linked from the app under the further
+    /// reading. The address is built from the slug, so there is nothing else to fill in.
+    /// </summary>
+    public bool PublishToWeb { get; set; }
 
     /// <summary>
     /// The version the caller loaded. The update is refused if the stored version has moved on,

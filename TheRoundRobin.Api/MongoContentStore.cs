@@ -75,7 +75,11 @@ public sealed class MongoContentStore : IContentStore
     private static readonly string[] PublicInsightFields =
     [
         "_id", "slug", "vendor", "vendorLabel", "product", "title",
-        "publishDate", "durationSeconds", "durationLabel", "template", "minAppVersion"
+        "publishDate", "durationSeconds", "durationLabel", "template", "minAppVersion",
+
+        // Added on purpose: the app needs it to decide whether to show the website link.
+        // Everything in this list is a deliberate decision to make a field public.
+        "publishToWeb"
     ];
 
     /// <summary>A lesson in a list: no animation and no teaching text, so the list stays small.</summary>

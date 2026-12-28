@@ -4,6 +4,10 @@ using TheRoundRobin.Web.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+
+// The lesson pages read the same mobile endpoint the app reads, so there is one copy of the
+// content and the page can never say something the app does not.
+builder.Services.AddHttpClient("api");
 // Price, vendors and contact details live in appsettings.json under "Site", so they change in one place.
 builder.Services.Configure<SiteSettings>(builder.Configuration.GetSection("Site"));
 

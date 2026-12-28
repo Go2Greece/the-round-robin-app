@@ -227,6 +227,7 @@ public sealed class MongoInsightAdminStore(
             Body = source.Body is null ? null : [.. source.Body],
             Further = source.Further is null ? null
                 : new FurtherReading { Label = source.Further.Label, Url = source.Further.Url },
+            PublishToWeb = source.PublishToWeb,
 
             // A copy starts clean: it is not approved, not published and carries no history.
             Status = LessonStatuses.Store(LessonStatus.Draft),
@@ -558,6 +559,11 @@ public sealed class MongoInsightAdminStore(
         if (r.Further is not null)
             doc.Further = string.IsNullOrWhiteSpace(r.Further.Url) ? null
                 : new FurtherReading { Label = r.Further.Label.Trim(), Url = r.Further.Url.Trim() };
+
+        // A plain bool, so it is whatever the form posted: an unticked checkbox posts false and
+        // means false. There is no "leave it alone" state to preserve, which is the right shape
+        // for a checkbox and the wrong shape for the nullable fields above it.
+        doc.PublishToWeb = r.PublishToWeb;
     }
 
     /// <summary>
@@ -594,6 +600,7 @@ public sealed class MongoInsightAdminStore(
             .Set(x => x.Template, doc.Template)
             .Set(x => x.Body, doc.Body)
             .Set(x => x.Further, doc.Further)
+            .Set(x => x.PublishToWeb, doc.PublishToWeb)
             .Set(x => x.CreatedAt, doc.CreatedAt ?? doc.UpdatedAt)
             .Set(x => x.GeneratedAt, doc.GeneratedAt)
             .Set(x => x.ReviewedAt, doc.ReviewedAt)
@@ -798,6 +805,7 @@ public sealed class MongoInsightAdminStore(
             Body = d.Body ?? [],
             Further = d.Further is null ? null
                 : new FurtherReadingDto { Label = d.Further.Label, Url = d.Further.Url },
+            PublishToWeb = d.PublishToWeb,
             CreatedAt = d.CreatedAt,
             UpdatedAt = d.UpdatedAt,
             GeneratedAt = d.GeneratedAt,

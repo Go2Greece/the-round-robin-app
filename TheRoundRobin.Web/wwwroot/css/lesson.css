@@ -1,0 +1,48 @@
+/* A lesson's own page: one column of text, sized for reading on a computer and for paper.
+   Deliberately plain. The app is where the animation plays; this is the words. */
+.lesson-doc { margin: 0; background: #fbfaf8; }
+.lesson-page {
+  max-width: 44rem; margin: 0 auto; padding: 44px 24px 72px;
+  font-size: 18px; line-height: 1.68; color: #22262f;
+}
+.lesson-page .crumbs { font-size: 14px; color: #6b7280; margin: 0 0 26px; }
+.lesson-page .crumbs a { color: #6b7280; text-decoration: none; }
+.lesson-page .crumbs a:hover { text-decoration: underline; }
+.lesson-page .crumbs span { margin: 0 7px 0 0; }
+.lesson-page h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.015em; }
+.lesson-page .meta { font-size: 14px; color: #6b7280; margin: 0 0 34px; }
+.lesson-page .chip {
+  display: inline-block; padding: 2px 10px; margin-right: 6px; border-radius: 11px;
+  background: #ece9e4; color: #4a3d36; font-weight: 600; font-size: 12.5px;
+}
+.lesson-page .chip.quiet { background: #f4f2ef; color: #6b7280; font-weight: 500; }
+.lesson-page .dot { margin: 0 7px; }
+.lesson-body p { margin: 0 0 1.15em; }
+.lesson-page .further {
+  margin: 34px 0 0; padding-top: 18px; border-top: 1px solid #e4e0da; font-size: 16px;
+}
+.lesson-foot {
+  margin-top: 46px; padding-top: 20px; border-top: 1px solid #e4e0da;
+  font-size: 14.5px; color: #6b7280;
+}
+.lesson-foot button {
+  font: inherit; padding: 7px 15px; border: 1px solid #d6d1c9; border-radius: 7px;
+  background: #fff; color: #22262f; cursor: pointer;
+}
+.lesson-foot button:hover { background: #f4f2ef; }
+
+/* On paper: no furniture, and a link worth following is worth printing the address of. */
+@media print {
+  .lesson-doc { background: #fff; }
+  .lesson-page { max-width: none; padding: 0; font-size: 12pt; }
+  .lesson-page .crumbs, .print-note { display: none; }
+  .lesson-page .further a::after { content: " (" attr(href) ")"; font-size: 10pt; color: #555; }
+}
+
+/* Inline code, as the app draws it: a value to type, not a word in the sentence. */
+.lesson-body code {
+  font-family: "Fira Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em; padding: 1px 5px; border-radius: 4px;
+  background: #efedea; color: #2d3340;
+}
+@media print { .lesson-body code { background: none; border: 1px solid #ccc; } }

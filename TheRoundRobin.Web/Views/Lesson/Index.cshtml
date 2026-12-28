@@ -1,0 +1,94 @@
+@using System.Text.Json.Nodes
+@model JsonNode
+@{
+    var title = Model["title"]?.ToString() ?? "A lesson";
+    var vendor = Model["vendorLabel"]?.ToString() ?? Model["vendor"]?.ToString() ?? "";
+    var product = Model["product"]?.ToString() ?? "";
+    var duration = Model["durationLabel"]?.ToString() ?? "";
+    var published = Model["publishDate"]?.ToString();
+    var body = Model["body"] as JsonArray;
+    var further = Model["further"];
+    ViewData["Title"] = title + " · The Round Robin";
+    ViewData["Description"] = body?.FirstOrDefault()?.ToString();
+
+    // Its own page rather than the site layout: that layout is typed to SiteSettings, and a
+    // lesson is not that. Standing alone also means this page prints cleanly, which is half of
+    // why it exists.
+    Layout = null;
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"]</title>
+    @if (body?.FirstOrDefault() is JsonNode lead)
+    {
+        <meta name="description" content="@lead.ToString()">
+        <meta property="og:description" content="@lead.ToString()">
+    }
+    <meta property="og:title" content="@title">
+    <meta property="og:type" content="article">
+    <link rel="icon" type="image/svg+xml" href="~/img/logo.svg">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/lesson.css" asp-append-version="true">
+</head>
+<body class="lesson-doc">
+
+<article class="lesson-page">
+    <nav class="crumbs" aria-label="Where this sits">
+        <a asp-controller="Home" asp-action="Index">The Round Robin</a>
+        @if (!string.IsNullOrWhiteSpace(vendor))
+        {
+            <span aria-hidden="true">›</span><span>@vendor</span>
+        }
+    </nav>
+
+    <header>
+        <h1>@title</h1>
+        <p class="meta">
+            @if (!string.IsNullOrWhiteSpace(vendor)) { <span class="chip">@vendor</span> }
+            @if (!string.IsNullOrWhiteSpace(product)) { <span class="chip quiet">@product</span> }
+            @if (!string.IsNullOrWhiteSpace(duration)) { <span class="dot">·</span><span>@duration</span> }
+            @if (DateTime.TryParse(published, out var when))
+            {
+                <span class="dot">·</span><time datetime="@when.ToString("yyyy-MM-dd")">@when.ToString("d MMMM yyyy")</time>
+            }
+        </p>
+    </header>
+
+    @* The animation is not drawn here. It is a sixty-second player built for a phone, and this
+       page exists for the reader who wants the words on a big screen or on paper. The app is
+       where the diagram plays. *@
+    <div class="lesson-body">
+        @if (body is not null)
+        {
+            @foreach (var p in body)
+            {
+                <p>@TheRoundRobin.Web.LessonText.Rich(p?.ToString())</p>
+            }
+        }
+    </div>
+
+    @if (further?["url"] is not null)
+    {
+        <p class="further">
+            Further reading:
+            <a href="@further["url"]!.ToString()" rel="noopener nofollow" target="_blank">@(further["label"]?.ToString() ?? further["url"]!.ToString())</a>
+        </p>
+    }
+
+    <footer class="lesson-foot">
+        <p>
+            One technical insight per vendor per working day, for the engineers who run application
+            delivery, networking and security. Independent of every vendor.
+        </p>
+        <p class="print-note">
+            <button type="button" onclick="window.print()">Print this page</button>
+        </p>
+    </footer>
+</article>
+
+</body>
+</html>

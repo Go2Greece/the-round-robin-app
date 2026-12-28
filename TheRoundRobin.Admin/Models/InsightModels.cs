@@ -44,6 +44,9 @@ public sealed class Insight
 
 public sealed class InsightDetail
 {
+    /// <summary>Whether the lesson also has a page on the website.</summary>
+    public bool PublishToWeb { get; set; }
+
     public string Id { get; set; } = "";
     public string Slug { get; set; } = "";
     public string Vendor { get; set; } = "";
@@ -226,6 +229,13 @@ public sealed class InsightForm : IValidatableObject
     public string? FurtherLabel { get; set; }
     public string? FurtherUrl { get; set; }
 
+    /// <summary>
+    /// Whether this lesson also gets a page on the website, linked from the app beneath the
+    /// further reading. A checkbox and not a URL: the address is built from the slug, so there
+    /// is no second copy of it to fall out of step.
+    /// </summary>
+    public bool PublishToWeb { get; set; }
+
     public DateTime? PublishDate { get; set; }
 
     // ---- read-only, for the Publishing tab ----
@@ -284,6 +294,7 @@ public sealed class InsightForm : IValidatableObject
         Body = d.Body,
         FurtherLabel = d.Further?.Label,
         FurtherUrl = d.Further?.Url,
+        PublishToWeb = d.PublishToWeb,
         PublishDate = d.PublishDate,
         Status = d.Status,
         RevisionInstructions = d.RevisionInstructions,
@@ -317,6 +328,7 @@ public sealed class InsightForm : IValidatableObject
         Body = Body.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList(),
         Further = string.IsNullOrWhiteSpace(FurtherUrl) ? null
             : new { Label = FurtherLabel ?? "", Url = FurtherUrl },
+        publishToWeb = PublishToWeb,
         Version = IsNew ? (int?)null : Version
     };
 }

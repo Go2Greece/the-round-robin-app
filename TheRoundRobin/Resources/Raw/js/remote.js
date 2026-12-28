@@ -8,7 +8,14 @@
 
   /* 10.0.2.2 is the Android emulator's route to the PC it runs on, where the API listens on port 5080.
      For a real phone or for Cloudflare, this one address is what changes. */
-  RR.config = { apiBase: 'http://10.0.2.2:5080', timeoutMs: 8000 };
+  RR.config = {
+    apiBase: 'http://10.0.2.2:5080',
+    timeoutMs: 8000,
+
+    // Where a lesson's own page lives on the website. Only the base is configured: the rest of
+    // the address is the lesson's slug, so there is no second copy of it anywhere to disagree.
+    webBase: 'https://rr-web.graham-mattingley.workers.dev'
+  };
 
   RR.source = { kind: 'sample', note: 'Checking the API\u2026' };
 

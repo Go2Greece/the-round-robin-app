@@ -78,6 +78,19 @@ public sealed class InsightDocument
 
     [BsonElement("further"), BsonIgnoreIfNull] public FurtherReading? Further { get; set; }
 
+    /// <summary>
+    /// Whether this lesson also has a page on the website, shown in the app as a second link
+    /// under the further reading.
+    ///
+    /// <para>
+    /// A flag and not a URL, deliberately. The address is the slug, which already exists and is
+    /// already unique, so storing a URL beside it would be a second copy of the same fact and
+    /// the two would disagree the first time a slug changed. Absent reads as false, which is
+    /// what every lesson written before this was.
+    /// </para>
+    /// </summary>
+    [BsonElement("publishToWeb"), BsonIgnoreIfDefault] public bool PublishToWeb { get; set; }
+
     // ---- editorial bookkeeping, all written by the server -------------------------------
     [BsonElement("createdAt"), BsonIgnoreIfNull] public DateTime? CreatedAt { get; set; }
     [BsonElement("updatedAt"), BsonIgnoreIfNull] public DateTime? UpdatedAt { get; set; }

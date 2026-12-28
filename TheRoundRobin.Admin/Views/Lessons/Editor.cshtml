@@ -181,6 +181,19 @@
                     <span asp-validation-for="Form.FurtherUrl" class="err-text"></span>
                 </div>
             </div>
+
+            <h2 class="sec">Page on the website</h2>
+            <div class="check-row">
+                <input asp-for="Form.PublishToWeb" name="PublishToWeb" type="checkbox" id="PublishToWeb" />
+                <label for="PublishToWeb" class="lbl inline">Add a link to the full page on approxee.eu</label>
+            </div>
+            <p class="hint block">
+                Ticked, the app shows a second link under the further reading, and the lesson gets
+                its own page on the website that a reader can open on a computer, print or send to
+                themselves. There is nothing to fill in: the address is
+                <code>/lesson/@(string.IsNullOrWhiteSpace(Model.Form.Slug) ? "the-slug" : Model.Form.Slug)</code>,
+                built from the slug this lesson already has.
+            </p>
         </div>
     </section>
 
