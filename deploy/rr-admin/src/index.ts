@@ -65,7 +65,26 @@ export class AdminContainer extends DurableObject<Env> {
 
   private async startAndWaitForPort(): Promise<void> {
     const container = this.ctx.container!;
+
+    // A container reads its environment once, when it starts, and then keeps running across
+    // Worker deployments. So a secret added in the dashboard never reached the process: the
+    // Admin went on reporting "No administrator password is configured" through four correctly
+    // named secrets, and the MCP server insisted it had no auth token, in both cases because
+    // the container predated them. Waiting for the five-minute idle timeout does not help
+    // either, since every request to check whether it worked resets that timer.
+    //
+    // So the fingerprint of what we would pass is stored beside the container. When it differs
+    // from the one the running container was started with, the container is stopped and started
+    // again with the new values. A secret change now takes effect on the next request.
+    const wanted = this.containerEnv();
+    const fingerprint = await sha256(JSON.stringify(Object.entries(wanted).sort()));
+    const started = await this.ctx.storage.get<string>("envFingerprint");
+    if (container.running && started !== undefined && started !== fingerprint) {
+      await container.destroy();
+    }
+
     if (!container.running) {
+      await this.ctx.storage.put("envFingerprint", fingerprint);
       container.start({
         image: container.images.base,
         // "basic" is 1/4 vCPU, 1 GiB, 4 GB disk. "lite" is 256 MiB, which ASP.NET Core will
@@ -73,7 +92,7 @@ export class AdminContainer extends DurableObject<Env> {
         instance: "basic",
         // The app reaches MongoDB Atlas (and, for the Admin, the API), so it needs the Internet.
         enableInternet: true,
-        env: this.containerEnv(),
+        env: wanted,
       });
     }
     this.observeExit();
@@ -131,3 +150,10 @@ export default {
     return env.ADMIN_CONTAINER.get(id).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+// The values never leave the Worker: only a digest of them is stored, so reading Durable Object
+// storage tells you whether the secrets changed, not what they are.
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
