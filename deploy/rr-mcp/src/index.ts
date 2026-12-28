@@ -43,11 +43,22 @@ export class McpContainer extends DurableObject<Env> {
     this.starting ??= this.startAndWaitForPort().finally(() => { this.starting = undefined; });
     await this.starting;
 
+    const original = new URL(request.url);
+
     const url = new URL(request.url);
     url.protocol = "http:";
     url.host = "container";
     const forwarded = new Request(url, request);
     forwarded.headers.delete("host");
+
+    // The line above is why these two are needed. Rewriting the host to "container" is how the
+    // request is addressed to the container, but ASP.NET Core then believes that IS the site's
+    // address and builds absolute URLs from it: the Admin's sign-in redirect came back as
+    // http://container/Account/Login and the browser could not follow it. These carry the real
+    // host and scheme, and UseForwardedHeaders in each app reads them back.
+    forwarded.headers.set("X-Forwarded-Host", original.host);
+    forwarded.headers.set("X-Forwarded-Proto", original.protocol.replace(":", ""));
+
     return this.ctx.container!.getTcpPort(PORT).fetch(forwarded);
   }
 

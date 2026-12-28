@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
@@ -78,7 +79,26 @@ builder.Services.AddResponseCompression(o =>
     o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["application/json"]);
 });
 
+
+// Behind the Cloudflare Worker the request arrives with its host rewritten to "container",
+// which is how it is addressed to this container. Without this, ASP.NET Core takes that as the
+// site's real address and builds absolute URLs from it, so a redirect to the sign-in page came
+// back as http://container/Account/Login and the browser could not follow it. The Worker sends
+// the real host and scheme as X-Forwarded-Host and X-Forwarded-Proto; this reads them back.
+//
+// KnownNetworks and KnownProxies are cleared because the hop in front is the Durable Object,
+// not an address this process can name. Nothing else can reach the container: it has no route
+// of its own and the Worker is the only way in.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 app.UseResponseCompression();
 

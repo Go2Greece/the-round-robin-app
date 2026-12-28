@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,7 +70,16 @@ static async Task RunHttpAsync(string[] args)
     AddShared(builder.Services, builder.Configuration);
     builder.Services.AddMcpServer().WithHttpTransport().WithToolsFromAssembly();
 
+    // The same reason as the other three: the Worker rewrites the host to "container".
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
+        o.KnownNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+
     var app = builder.Build();
+    app.UseForwardedHeaders();
 
     app.Use(RequireBearerToken);
 
