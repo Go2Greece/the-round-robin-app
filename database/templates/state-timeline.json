@@ -1,7 +1,7 @@
 {
   "name": "state-timeline",
   "version": 1,
-  "summary": "A watcher at the top and the things it watches as rows, each with a timeline of events, a band for the time it was out of service, and a bar for the clock that decides the change. For a lesson about a thing's state over time rather than an exchange between parties: a health monitor, a certificate expiring, a lease ending, an HA pair failing over.",
+  "summary": "Things as rows, events on a timeline, a state that changes, and a clock that decides the change. For a lesson about state over time rather than an exchange: a health monitor, a certificate expiring, a lease ending, a failover.",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "state-timeline",
