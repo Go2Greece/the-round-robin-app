@@ -19,7 +19,8 @@ const PREFIXES = {
   'connection-flow': ['.cf-', '.px-'],
   'worked-table': ['.wt-'],
   'sequence-ladder': ['.sq-'],
-  'hub-and-spokes': ['.hs-']
+  'hub-and-spokes': ['.hs-'],
+  'monitor-state': ['.ms-']
 };
 
 /* Pulls out every rule whose selector mentions one of the prefixes, keeping the comment that sits
