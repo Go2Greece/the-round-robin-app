@@ -20,7 +20,7 @@ const PREFIXES = {
   'worked-table': ['.wt-'],
   'sequence-ladder': ['.sq-'],
   'hub-and-spokes': ['.hs-'],
-  'monitor-state': ['.ms-']
+  'state-timeline': ['.st-']
 };
 
 /* Pulls out every rule whose selector mentions one of the prefixes, keeping the comment that sits

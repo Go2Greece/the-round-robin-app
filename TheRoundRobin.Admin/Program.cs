@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Globalization;
 using System.Threading.RateLimiting;
@@ -41,20 +40,17 @@ void UseApi(HttpClient client, string key)
         client.DefaultRequestHeaders.Add(AdminApiOptions.HeaderName, key);
 }
 
-// The API runs UseResponseCompression, and the Worker in front of it can add compression of
-// its own to a subrequest. A handler that does not decompress then hands the JSON reader a
-// gzip stream, which fails as "the API answered with something unexpected" on a call that in
-// fact succeeded. Asking for decompression also makes the client send Accept-Encoding, so the
-// two ends agree rather than guess.
-static HttpMessageHandler Handler() => new SocketsHttpHandler
-{
-    AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
-};
-
-builder.Services.AddHttpClient(AdminApiOptions.ReadClient, c => UseApi(c, apiOptions.ReadOnlyKey))
-    .ConfigurePrimaryHttpMessageHandler(Handler);
-builder.Services.AddHttpClient(AdminApiOptions.WriteClient, c => UseApi(c, apiOptions.ReadWriteKey))
-    .ConfigurePrimaryHttpMessageHandler(Handler);
+// No ConfigurePrimaryHttpMessageHandler here, and that is deliberate rather than an omission.
+// I added AutomaticDecompression to both clients on a hunch that an undecompressed gzip body
+// was behind "the API answered with something unexpected". I could not prove it, said so, and
+// shipped it anyway. The next thing that happened was the Templates list coming back empty
+// through the same client, which had worked before the change. Enabling decompression makes
+// the client send Accept-Encoding, which changes what Cloudflare does to the response, so the
+// change is the prime suspect for a failure it was supposed to prevent. Reverted until there
+// is evidence rather than a theory. The real lesson is below, in the view: a reply that cannot
+// be read must never be rendered as "there is nothing here".
+builder.Services.AddHttpClient(AdminApiOptions.ReadClient, c => UseApi(c, apiOptions.ReadOnlyKey));
+builder.Services.AddHttpClient(AdminApiOptions.WriteClient, c => UseApi(c, apiOptions.ReadWriteKey));
 
 builder.Services.AddScoped<AdminApiClient>();
 builder.Services.AddScoped<VendorApiClient>();

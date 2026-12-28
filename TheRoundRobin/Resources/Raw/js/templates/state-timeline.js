@@ -1,8 +1,16 @@
-/* Template: monitor-state
-   A monitor at the top, members as rows beneath it, and for each member a timeline of probes,
-   a band showing when it was out of service, and a bar for the clock that decides it. For a
-   lesson where the subject is a thing's state over time rather than an exchange between
-   parties: a health monitor, a failover, a certificate expiring, a session ageing out.
+/* Template: state-timeline
+   A watcher at the top, the things it watches as rows beneath it, and for each row a timeline
+   of events, a band showing when it was out of service, and a bar for the clock that decides
+   the change. For a lesson whose subject is a thing's state over time rather than an exchange
+   between parties.
+
+   It is called state-timeline and not monitor-state on purpose. Named for the health monitor
+   it was first drawn for, it would have been one lesson pretending to be a template; named for
+   its shape it also draws a certificate approaching expiry, a persistence record ageing out, an
+   HA pair failing over, a BGP peer flapping, a DHCP lease and an idle connection timing out.
+   The test a new template has to pass is whether you can say what it draws without naming the
+   technology. Every word the viewer reads is therefore content, not code: the state labels and
+   the clock's name come from the lesson.
 
    It exists because sequence-ladder could not draw it. A ladder shows who said what to whom;
    it has no notion of a party's state, so "marked down" had to be drawn as an arrow to the
@@ -19,13 +27,13 @@
 
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
-  RR.templates['monitor-state'] = {
+  RR.templates['state-timeline'] = {
     mount: function (frame, c) {
       var DOWN = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#C8401A';
 
       var members = c.members;
       var stage = document.createElement('div');
-      stage.className = 'stage ms-stage';
+      stage.className = 'stage st-stage';
       stage.style.width = W + 'px';
       stage.style.height = H + 'px';
 
@@ -43,6 +51,13 @@
 
       function at(sec) { return TL_X + (sec / c.duration) * TL_W; }
 
+      /* The words on screen belong to the lesson. UP and DOWN suit a pool member; a
+         certificate lesson says VALID and EXPIRED, and a lease says ACTIVE and RELEASED. */
+      var labels = c.labels || {};
+      var labelOn = labels.on || 'UP';
+      var labelOff = labels.off || 'DOWN';
+      var clockName = labels.clock || 'timeout';
+
       var el = {};
       function add(cls, parent) {
         var d = document.createElement('div');
@@ -52,59 +67,59 @@
       }
 
       /* ---- the monitor doing the asking ------------------------------------------------ */
-      var mon = add('ms-monitor');
+      var mon = add('st-monitor');
       mon.style.cssText += 'left:' + ROW_X + 'px;top:14px;width:' + ROW_W + 'px;';
-      var monName = add('ms-monitor-name', mon);
+      var monName = add('st-monitor-name', mon);
       monName.textContent = c.monitor.name;
-      if (c.monitor.note) { add('ms-monitor-note', mon).textContent = c.monitor.note; }
+      if (c.monitor.note) { add('st-monitor-note', mon).textContent = c.monitor.note; }
 
       /* ---- one row per member ---------------------------------------------------------- */
       members.forEach(function (m, i) {
         var y = TOP + i * rowH;
-        var row = add('ms-row');
+        var row = add('st-row');
         row.style.cssText += 'left:' + ROW_X + 'px;top:' + y + 'px;width:' + ROW_W + 'px;height:' + (rowH - 8) + 'px;';
         el['row' + i] = row;
 
-        el['dot' + i] = add('ms-dot', row);
-        el['name' + i] = add('ms-name', row);
+        el['dot' + i] = add('st-dot', row);
+        el['name' + i] = add('st-name', row);
         el['name' + i].textContent = m.name;
-        if (m.address) { add('ms-addr', row).textContent = m.address; }
-        el['state' + i] = add('ms-state', row);
+        if (m.address) { add('st-addr', row).textContent = m.address; }
+        el['state' + i] = add('st-state', row);
 
         /* The band is drawn before the ticks so the ticks stay readable over it. */
-        el['band' + i] = add('ms-band', row);
-        el['bandlab' + i] = add('ms-bandlab', row);
+        el['band' + i] = add('st-band', row);
+        el['bandlab' + i] = add('st-bandlab', row);
 
-        add('ms-lane', row);
+        add('st-lane', row);
 
         /* A tick per probe: solid and green for a reply, hollow and red for silence. Each is
            positioned once here and only its opacity changes as the animation runs, so nothing
            is laid out on every frame. */
         el['ticks' + i] = m.probes.map(function (p) {
-          var t = add('ms-tick' + (p.ok ? '' : ' ms-tick-miss'), row);
+          var t = add('st-tick' + (p.ok ? '' : ' st-tick-miss'), row);
           t.style.left = (at(p.at) - ROW_X - 2) + 'px';
           return t;
         });
 
-        add('ms-clocklab', row).textContent = 'timeout';
-        el['track' + i] = add('ms-track', row);
+        add('st-clocklab', row).textContent = clockName;
+        el['track' + i] = add('st-track', row);
         el['track' + i].style.cssText += 'left:' + (TL_X - ROW_X + 32) + 'px;width:' + (TL_W - 32) + 'px;';
-        el['fill' + i] = add('ms-fill', el['track' + i]);
+        el['fill' + i] = add('st-fill', el['track' + i]);
       });
 
       /* ---- time axis ------------------------------------------------------------------- */
-      var axis = add('ms-axis');
+      var axis = add('st-axis');
       axis.style.cssText += 'left:' + TL_X + 'px;top:' + AXIS_Y + 'px;width:' + TL_W + 'px;';
       var ticks = 4;
       for (var k = 0; k <= ticks; k++) {
         var sec = Math.round(c.duration * k / ticks);
-        var lab = add('ms-axislab', stage);
+        var lab = add('st-axislab', stage);
         lab.style.left = (at(sec) - 14) + 'px';
         lab.style.top = (AXIS_Y + 4) + 'px';
         lab.textContent = sec + 's';
       }
 
-      el.cap = add('ms-cap');
+      el.cap = add('st-cap');
 
       frame.innerHTML = '';
       frame.appendChild(stage);
@@ -134,7 +149,7 @@
         var last = null;
         m.probes.forEach(function (p) { if (p.ok && p.at <= t) last = p.at; });
         if (last === null) return 0;
-        return clamp((t - last) / (c.timeout || 16));
+        return clamp((t - last) / (c.clockSeconds || 16));
       }
 
       /* When this member last failed to answer, or -1. */
@@ -150,7 +165,7 @@
           var colour = down ? DOWN : UP;
 
           el['dot' + i].style.background = colour;
-          el['state' + i].textContent = down ? 'DOWN' : 'UP';
+          el['state' + i].textContent = down ? labelOff : labelOn;
           el['state' + i].style.color = colour;
           el['row' + i].style.borderColor = down ? DOWN : HAIR;
 

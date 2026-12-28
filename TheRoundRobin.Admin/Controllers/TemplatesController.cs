@@ -25,8 +25,12 @@ public sealed class TemplatesController(TemplateAdminApiClient templates) : Cont
         var result = await templates.ListAsync(ct);
         if (!result.Ok || result.Value is null)
         {
-            TempData["Error"] = result.Message;
-            return View(new List<TemplateSummary>());
+            // Not View(empty list). An empty list renders as "No templates", which is a
+            // statement about the database, and the database is not what failed. Graham saw
+            // that exact screen while all five templates sat in Atlas untouched. A call that
+            // did not come back must look like a failure, never like an answer.
+            ViewData["LoadFailed"] = result.Message;
+            return View((List<TemplateSummary>?)null);
         }
 
         return View(result.Value);

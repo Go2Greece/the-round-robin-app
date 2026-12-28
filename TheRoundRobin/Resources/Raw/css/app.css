@@ -318,39 +318,39 @@ h1,h2,h3,p{margin:0}
 .hs-note{position:absolute;left:14px;right:14px;top:304px;text-align:center;font-size:9.5px;line-height:12px;
   color:#6b72a6;font-style:italic}
 
-/* ---- monitor-state ----------------------------------------------------------------------
+/* ---- state-timeline ----------------------------------------------------------------------
    A monitor at the top and members as rows, each with a probe timeline, a band for the time
-   it was out of service, and a bar for the clock. Every selector is prefixed .ms- so the
+   it was out of service, and a bar for the clock. Every selector is prefixed .st- so the
    template cannot reach the app's own shell; build-templates.js slices these out by that
    prefix and stores them on the template document. */
-.ms-stage { position: relative; }
+.st-stage { position: relative; }
 
-.ms-monitor { position: absolute; border: 1px solid #c9d0e4; background: #f2f4f9; border-radius: 8px; padding: 6px 10px; box-sizing: border-box; }
-.ms-monitor-name { font-size: 12px; font-weight: 700; color: #252959; line-height: 1.2; }
-.ms-monitor-note { font-size: 8.5px; color: #6b7488; line-height: 1.3; }
+.st-monitor { position: absolute; border: 1px solid #c9d0e4; background: #f2f4f9; border-radius: 8px; padding: 6px 10px; box-sizing: border-box; }
+.st-monitor-name { font-size: 12px; font-weight: 700; color: #252959; line-height: 1.2; }
+.st-monitor-note { font-size: 8.5px; color: #6b7488; line-height: 1.3; }
 
-.ms-row { position: absolute; border: 1px solid #dfe3ec; border-radius: 8px; background: #fff; box-sizing: border-box; transition: border-color .25s; }
-.ms-dot { position: absolute; left: 12px; top: 14px; width: 9px; height: 9px; border-radius: 50%; transition: background .25s; }
-.ms-name { position: absolute; left: 27px; top: 10px; font-size: 11px; font-weight: 700; color: #252959; }
-.ms-addr { position: absolute; left: 27px; top: 24px; font-size: 8px; color: #6b7488; }
-.ms-state { position: absolute; left: 27px; top: 38px; font-size: 8px; font-weight: 700; transition: color .25s; }
+.st-row { position: absolute; border: 1px solid #dfe3ec; border-radius: 8px; background: #fff; box-sizing: border-box; transition: border-color .25s; }
+.st-dot { position: absolute; left: 12px; top: 14px; width: 9px; height: 9px; border-radius: 50%; transition: background .25s; }
+.st-name { position: absolute; left: 27px; top: 10px; font-size: 11px; font-weight: 700; color: #252959; }
+.st-addr { position: absolute; left: 27px; top: 24px; font-size: 8px; color: #6b7488; }
+.st-state { position: absolute; left: 27px; top: 38px; font-size: 8px; font-weight: 700; transition: color .25s; }
 
 /* The lane the ticks stand on. Positioned to match TL_X in the renderer. */
-.ms-lane { position: absolute; left: 100px; right: 10px; top: 24px; height: 1px; background: #dfe3ec; }
+.st-lane { position: absolute; left: 100px; right: 10px; top: 24px; height: 1px; background: #dfe3ec; }
 
 /* A probe. Solid green for a reply; hollow and red for silence, which has to read as an
    absence rather than as a different kind of event. */
-.ms-tick { position: absolute; top: 14px; width: 4px; height: 10px; background: #1f9d55; border-radius: 1px; transition: opacity .2s; }
-.ms-tick-miss { background: transparent; border: 1.2px solid #C8401A; border-top-width: 3px; }
+.st-tick { position: absolute; top: 14px; width: 4px; height: 10px; background: #1f9d55; border-radius: 1px; transition: opacity .2s; }
+.st-tick-miss { background: transparent; border: 1.2px solid #C8401A; border-top-width: 3px; }
 
-.ms-band { position: absolute; top: 8px; height: 30px; opacity: .13; border-radius: 3px; transition: opacity .3s; }
-.ms-bandlab { position: absolute; top: 42px; font-size: 7.5px; font-weight: 700; transition: opacity .3s; white-space: nowrap; }
+.st-band { position: absolute; top: 8px; height: 30px; opacity: .13; border-radius: 3px; transition: opacity .3s; }
+.st-bandlab { position: absolute; top: 42px; font-size: 7.5px; font-weight: 700; transition: opacity .3s; white-space: nowrap; }
 
-.ms-clocklab { position: absolute; left: 100px; top: 54px; font-size: 7px; color: #6b7488; }
-.ms-track { position: absolute; top: 54px; height: 6px; border-radius: 3px; background: #eef0f6; overflow: hidden; }
-.ms-fill { height: 100%; border-radius: 3px; width: 0; transition: width .2s linear, background .3s; }
+.st-clocklab { position: absolute; left: 100px; top: 54px; font-size: 7px; color: #6b7488; }
+.st-track { position: absolute; top: 54px; height: 6px; border-radius: 3px; background: #eef0f6; overflow: hidden; }
+.st-fill { height: 100%; border-radius: 3px; width: 0; transition: width .2s linear, background .3s; }
 
-.ms-axis { position: absolute; height: 1px; background: #dfe3ec; }
-.ms-axislab { position: absolute; width: 28px; text-align: center; font-size: 7px; color: #6b7488; }
+.st-axis { position: absolute; height: 1px; background: #dfe3ec; }
+.st-axislab { position: absolute; width: 28px; text-align: center; font-size: 7px; color: #6b7488; }
 
-.ms-cap { position: absolute; left: 16px; right: 16px; top: 342px; font-size: 10px; line-height: 1.35; color: #252959; transition: opacity .3s; }
+.st-cap { position: absolute; left: 16px; right: 16px; top: 342px; font-size: 10px; line-height: 1.35; color: #252959; transition: opacity .3s; }

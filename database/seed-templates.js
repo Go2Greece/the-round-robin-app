@@ -627,231 +627,6 @@ const templates = [
     "status": "published"
   },
   {
-    "name": "monitor-state",
-    "version": 1,
-    "summary": "A monitor at the top and members as rows, each with a timeline of probes, a band for the time it was out of service, and a bar for the clock that decides it. For a lesson about a thing's state over time rather than an exchange between parties.",
-    "renderer": "/* Template: monitor-state\n   A monitor at the top, members as rows beneath it, and for each member a timeline of probes,\n   a band showing when it was out of service, and a bar for the clock that decides it. For a\n   lesson where the subject is a thing's state over time rather than an exchange between\n   parties: a health monitor, a failover, a certificate expiring, a session ageing out.\n\n   It exists because sequence-ladder could not draw it. A ladder shows who said what to whom;\n   it has no notion of a party's state, so \"marked down\" had to be drawn as an arrow to the\n   member, which says something that does not happen. Here a member has a state, and the thing\n   that changes is the member.\n\n   Everything it draws comes from the insight document's \"content\" object. Drawn on a 378 x 420\n   stage that is scaled to the width of the screen. */\n(function () {\n  'use strict';\n  var RR = window.RR;\n  var W = 378, H = 420;\n  var UP = '#1f9d55', HAIR = '#dfe3ec', NAVY = '#252959', MUTE = '#6b7488';\n\n  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }\n\n  RR.templates['monitor-state'] = {\n    mount: function (frame, c) {\n      var DOWN = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#C8401A';\n\n      var members = c.members;\n      var stage = document.createElement('div');\n      stage.className = 'stage ms-stage';\n      stage.style.width = W + 'px';\n      stage.style.height = H + 'px';\n\n      /* Rows are inset from the stage so nothing sits against the container's edge, and the\n         timeline starts clear of the longest member name. */\n      var PAD = 16;\n      var ROW_X = PAD, ROW_W = W - PAD * 2;\n      var TL_X = ROW_X + 100, TL_W = ROW_W - 100 - 10;\n      var TOP = 58;\n\n      /* Three members at 84px fill the stage; four need to be tighter to leave room for the\n         axis and the caption, so the row height is computed rather than fixed. */\n      var AXIS_Y = 316;\n      var rowH = Math.min(84, (AXIS_Y - TOP - 8) / members.length);\n\n      function at(sec) { return TL_X + (sec / c.duration) * TL_W; }\n\n      var el = {};\n      function add(cls, parent) {\n        var d = document.createElement('div');\n        d.className = cls;\n        (parent || stage).appendChild(d);\n        return d;\n      }\n\n      /* ---- the monitor doing the asking ------------------------------------------------ */\n      var mon = add('ms-monitor');\n      mon.style.cssText += 'left:' + ROW_X + 'px;top:14px;width:' + ROW_W + 'px;';\n      var monName = add('ms-monitor-name', mon);\n      monName.textContent = c.monitor.name;\n      if (c.monitor.note) { add('ms-monitor-note', mon).textContent = c.monitor.note; }\n\n      /* ---- one row per member ---------------------------------------------------------- */\n      members.forEach(function (m, i) {\n        var y = TOP + i * rowH;\n        var row = add('ms-row');\n        row.style.cssText += 'left:' + ROW_X + 'px;top:' + y + 'px;width:' + ROW_W + 'px;height:' + (rowH - 8) + 'px;';\n        el['row' + i] = row;\n\n        el['dot' + i] = add('ms-dot', row);\n        el['name' + i] = add('ms-name', row);\n        el['name' + i].textContent = m.name;\n        if (m.address) { add('ms-addr', row).textContent = m.address; }\n        el['state' + i] = add('ms-state', row);\n\n        /* The band is drawn before the ticks so the ticks stay readable over it. */\n        el['band' + i] = add('ms-band', row);\n        el['bandlab' + i] = add('ms-bandlab', row);\n\n        add('ms-lane', row);\n\n        /* A tick per probe: solid and green for a reply, hollow and red for silence. Each is\n           positioned once here and only its opacity changes as the animation runs, so nothing\n           is laid out on every frame. */\n        el['ticks' + i] = m.probes.map(function (p) {\n          var t = add('ms-tick' + (p.ok ? '' : ' ms-tick-miss'), row);\n          t.style.left = (at(p.at) - ROW_X - 2) + 'px';\n          return t;\n        });\n\n        add('ms-clocklab', row).textContent = 'timeout';\n        el['track' + i] = add('ms-track', row);\n        el['track' + i].style.cssText += 'left:' + (TL_X - ROW_X + 32) + 'px;width:' + (TL_W - 32) + 'px;';\n        el['fill' + i] = add('ms-fill', el['track' + i]);\n      });\n\n      /* ---- time axis ------------------------------------------------------------------- */\n      var axis = add('ms-axis');\n      axis.style.cssText += 'left:' + TL_X + 'px;top:' + AXIS_Y + 'px;width:' + TL_W + 'px;';\n      var ticks = 4;\n      for (var k = 0; k <= ticks; k++) {\n        var sec = Math.round(c.duration * k / ticks);\n        var lab = add('ms-axislab', stage);\n        lab.style.left = (at(sec) - 14) + 'px';\n        lab.style.top = (AXIS_Y + 4) + 'px';\n        lab.textContent = sec + 's';\n      }\n\n      el.cap = add('ms-cap');\n\n      frame.innerHTML = '';\n      frame.appendChild(stage);\n\n      function fit() {\n        var k = frame.clientWidth / W;\n        if (k <= 0) return;\n        stage.style.transform = 'scale(' + k + ')';\n        frame.style.height = Math.round(H * k) + 'px';\n      }\n      fit();\n      window.addEventListener('resize', fit);\n\n      var showCaptions = true;\n\n      /* Where a member's state is at a given second. A member is down inside any of its down\n         windows; a window with no \"to\" has not ended by the time the lesson does. */\n      function isDown(m, t) {\n        return (m.down || []).some(function (d) {\n          return t >= d.from && (d.to == null || t < d.to);\n        });\n      }\n\n      /* The clock: time since the last reply, as a fraction of the timeout. It is the whole\n         point of this template, so it is computed from the probes rather than authored. */\n      function clock(m, t) {\n        var last = null;\n        m.probes.forEach(function (p) { if (p.ok && p.at <= t) last = p.at; });\n        if (last === null) return 0;\n        return clamp((t - last) / (c.timeout || 16));\n      }\n\n      /* When this member last failed to answer, or -1. */\n      function lastMiss(m, t) {\n        var last = -1;\n        m.probes.forEach(function (p) { if (!p.ok && p.at <= t) last = p.at; });\n        return last;\n      }\n\n      function render(t) {\n        members.forEach(function (m, i) {\n          var down = isDown(m, t);\n          var colour = down ? DOWN : UP;\n\n          el['dot' + i].style.background = colour;\n          el['state' + i].textContent = down ? 'DOWN' : 'UP';\n          el['state' + i].style.color = colour;\n          el['row' + i].style.borderColor = down ? DOWN : HAIR;\n\n          /* The band grows with the clock rather than appearing whole, so the viewer sees how\n             long the member has been out, not just that it was. */\n          var win = (m.down || []).filter(function (d) { return t >= d.from; })[0];\n          var band = el['band' + i], lab = el['bandlab' + i];\n          if (win) {\n            var end = Math.min(t, win.to == null ? c.duration : win.to);\n            /* .13, not 1: the band is a wash the ticks stay readable over. Setting it to 1\n               here overrode the CSS and painted a solid block across the probes. */\n            band.style.opacity = 0.13;\n            band.style.left = (at(win.from) - ROW_X) + 'px';\n            band.style.width = Math.max(0, at(end) - at(win.from)) + 'px';\n            band.style.background = DOWN;\n            lab.style.opacity = (t - win.from) > 1 ? 1 : 0;\n            lab.style.left = (at(win.from) - ROW_X) + 'px';\n            lab.style.color = DOWN;\n            lab.textContent = win.label || 'no new connections';\n          } else {\n            band.style.opacity = 0;\n            lab.style.opacity = 0;\n          }\n\n          m.probes.forEach(function (p, j) {\n            el['ticks' + i][j].style.opacity = t >= p.at ? 1 : 0;\n          });\n\n          /* The bar is the clock, and its colour is the warning. It only turns red once the\n             member has actually missed a probe, so a healthy member at the far end of its\n             interval stays green instead of looking like it is about to fail. */\n          var f = clock(m, t);\n          var missing = m.probes.some(function (p) { return !p.ok && p.at <= t; }) &&\n                        !m.probes.some(function (p) { return p.ok && p.at <= t && p.at > lastMiss(m, t); });\n          el['fill' + i].style.width = (f * 100) + '%';\n          el['fill' + i].style.background = (down || missing) ? DOWN : UP;\n        });\n\n        if (showCaptions) {\n          var text = '', part = 0;\n          c.captions.forEach(function (cap) { if (t >= cap.at) text = cap.text; });\n          (c.parts || []).forEach(function (p, i) { if (t >= p) part = i + 1; });\n          var total = (c.parts || []).length;\n          el.cap.innerHTML = total > 1\n            ? '<b>Part ' + part + ' of ' + total + '.</b> ' + text\n            : text;\n        }\n      }\n\n      return {\n        duration: c.duration,\n        render: render,\n        setCaptions: function (on) { showCaptions = on; el.cap.style.opacity = on ? 1 : 0; },\n        destroy: function () { window.removeEventListener('resize', fit); }\n      };\n    }\n  };\n})();\n",
-    "css": "/* ---- monitor-state ----------------------------------------------------------------------\n   A monitor at the top and members as rows, each with a probe timeline, a band for the time\n   it was out of service, and a bar for the clock. Every selector is prefixed .ms- so the\n   template cannot reach the app's own shell; build-templates.js slices these out by that\n   prefix and stores them on the template document. */\n.ms-stage { position: relative; }\n.ms-monitor { position: absolute; border: 1px solid #c9d0e4; background: #f2f4f9; border-radius: 8px; padding: 6px 10px; box-sizing: border-box; }\n.ms-monitor-name { font-size: 12px; font-weight: 700; color: #252959; line-height: 1.2; }\n.ms-monitor-note { font-size: 8.5px; color: #6b7488; line-height: 1.3; }\n.ms-row { position: absolute; border: 1px solid #dfe3ec; border-radius: 8px; background: #fff; box-sizing: border-box; transition: border-color .25s; }\n.ms-dot { position: absolute; left: 12px; top: 14px; width: 9px; height: 9px; border-radius: 50%; transition: background .25s; }\n.ms-name { position: absolute; left: 27px; top: 10px; font-size: 11px; font-weight: 700; color: #252959; }\n.ms-addr { position: absolute; left: 27px; top: 24px; font-size: 8px; color: #6b7488; }\n.ms-state { position: absolute; left: 27px; top: 38px; font-size: 8px; font-weight: 700; transition: color .25s; }\n/* The lane the ticks stand on. Positioned to match TL_X in the renderer. */\n.ms-lane { position: absolute; left: 100px; right: 10px; top: 24px; height: 1px; background: #dfe3ec; }\n/* A probe. Solid green for a reply; hollow and red for silence, which has to read as an\n   absence rather than as a different kind of event. */\n.ms-tick { position: absolute; top: 14px; width: 4px; height: 10px; background: #1f9d55; border-radius: 1px; transition: opacity .2s; }\n.ms-tick-miss { background: transparent; border: 1.2px solid #C8401A; border-top-width: 3px; }\n.ms-band { position: absolute; top: 8px; height: 30px; opacity: .13; border-radius: 3px; transition: opacity .3s; }\n.ms-bandlab { position: absolute; top: 42px; font-size: 7.5px; font-weight: 700; transition: opacity .3s; white-space: nowrap; }\n.ms-clocklab { position: absolute; left: 100px; top: 54px; font-size: 7px; color: #6b7488; }\n.ms-track { position: absolute; top: 54px; height: 6px; border-radius: 3px; background: #eef0f6; overflow: hidden; }\n.ms-fill { height: 100%; border-radius: 3px; width: 0; transition: width .2s linear, background .3s; }\n.ms-axis { position: absolute; height: 1px; background: #dfe3ec; }\n.ms-axislab { position: absolute; width: 28px; text-align: center; font-size: 7px; color: #6b7488; }\n.ms-cap { position: absolute; left: 16px; right: 16px; top: 342px; font-size: 10px; line-height: 1.35; color: #252959; transition: opacity .3s; }",
-    "schema": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "monitor-state",
-      "type": "object",
-      "required": [
-        "duration",
-        "monitor",
-        "members",
-        "captions",
-        "parts"
-      ],
-      "properties": {
-        "duration": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "Required: the length of the animation in seconds."
-        },
-        "timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "The seconds of silence that take a member out of service. The clock bar is drawn against it. Defaults to 16, the BIG-IP default."
-        },
-        "monitor": {
-          "type": "object",
-          "required": [
-            "name"
-          ],
-          "properties": {
-            "name": {
-              "type": "string",
-              "description": "Required: what is doing the probing, e.g. \"BIG-IP\"."
-            },
-            "note": {
-              "type": "string",
-              "description": "One short line of settings, e.g. \"LTM, http monitor, interval 5s, timeout 16s\"."
-            }
-          }
-        },
-        "members": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 4,
-          "description": "Required: the things being watched, drawn as rows. Four is the most that leaves room for the axis and the caption.",
-          "items": {
-            "type": "object",
-            "required": [
-              "id",
-              "name",
-              "probes"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "Required: unique within members."
-              },
-              "name": {
-                "type": "string"
-              },
-              "address": {
-                "type": "string",
-                "description": "Keep short: it sits under the name in small type."
-              },
-              "probes": {
-                "type": "array",
-                "minItems": 1,
-                "description": "Required: every probe sent to this member, in time order. A member that is never probed reads as if it failed.",
-                "items": {
-                  "type": "object",
-                  "required": [
-                    "at",
-                    "ok"
-                  ],
-                  "properties": {
-                    "at": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "ok": {
-                      "type": "boolean",
-                      "description": "True if the member answered. False draws a hollow tick, meaning silence."
-                    }
-                  }
-                }
-              },
-              "down": {
-                "type": "array",
-                "description": "When this member was out of service. Omit it entirely for a member that never goes down; do not supply an empty array.",
-                "items": {
-                  "type": "object",
-                  "required": [
-                    "from"
-                  ],
-                  "properties": {
-                    "from": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "to": {
-                      "type": [
-                        "number",
-                        "null"
-                      ],
-                      "minimum": 0,
-                      "description": "When it came back. Null or absent means it is still down when the lesson ends."
-                    },
-                    "label": {
-                      "type": "string",
-                      "description": "What being down means here. Defaults to \"no new connections\"."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "captions": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "object",
-            "required": [
-              "at",
-              "text"
-            ],
-            "properties": {
-              "at": {
-                "type": "number",
-                "minimum": 0
-              },
-              "text": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "parts": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "number",
-            "minimum": 0
-          }
-        }
-      }
-    },
-    "rules": [
-      {
-        "kind": "range",
-        "path": "members[].probes[].at",
-        "min": 0,
-        "maxPath": "duration",
-        "message": "Every probe happens inside the animation: between 0 and content.duration."
-      },
-      {
-        "kind": "ascending",
-        "path": "members[].probes[].at",
-        "message": "A member's probes must be in time order."
-      },
-      {
-        "kind": "range",
-        "path": "members[].down[].from",
-        "min": 0,
-        "maxPath": "duration",
-        "message": "A down window starts inside the animation."
-      },
-      {
-        "kind": "range",
-        "path": "members[].down[].to",
-        "min": 0,
-        "maxPath": "duration",
-        "message": "A down window ends inside the animation."
-      },
-      {
-        "kind": "compare",
-        "path": "members[].down[]",
-        "left": "from",
-        "op": "<",
-        "right": "to",
-        "message": "A member comes back after it went down, not before: \"to\" must be greater than \"from\"."
-      },
-      {
-        "kind": "range",
-        "path": "captions[].at",
-        "min": 0,
-        "maxPath": "duration",
-        "message": "Every caption lands inside the animation."
-      },
-      {
-        "kind": "ascending",
-        "path": "captions[].at",
-        "message": "captions must be in ascending order."
-      },
-      {
-        "kind": "startsAt",
-        "path": "captions[].at",
-        "value": 0,
-        "message": "The first caption must be at 0, or the lesson opens with no words."
-      },
-      {
-        "kind": "ascending",
-        "path": "parts",
-        "message": "parts must be ascending."
-      },
-      {
-        "kind": "startsAt",
-        "path": "parts",
-        "value": 0,
-        "message": "parts must start at 0."
-      },
-      {
-        "kind": "range",
-        "path": "parts",
-        "min": 0,
-        "maxPath": "duration",
-        "message": "Every part begins inside the animation."
-      }
-    ],
-    "status": "published"
-  },
-  {
     "name": "sequence-ladder",
     "version": 1,
     "summary": "Two to four parties across the top with messages stepping down between them, for an exchange where the order of the steps is the lesson.",
@@ -1035,6 +810,246 @@ const templates = [
         "path": "parts[]",
         "value": 0,
         "message": "parts must start at 0."
+      }
+    ],
+    "status": "published"
+  },
+  {
+    "name": "state-timeline",
+    "version": 1,
+    "summary": "A watcher at the top and the things it watches as rows, each with a timeline of events, a band for the time it was out of service, and a bar for the clock that decides the change. For a lesson about a thing's state over time rather than an exchange between parties: a health monitor, a certificate expiring, a lease ending, an HA pair failing over.",
+    "renderer": "/* Template: state-timeline\n   A watcher at the top, the things it watches as rows beneath it, and for each row a timeline\n   of events, a band showing when it was out of service, and a bar for the clock that decides\n   the change. For a lesson whose subject is a thing's state over time rather than an exchange\n   between parties.\n\n   It is called state-timeline and not monitor-state on purpose. Named for the health monitor\n   it was first drawn for, it would have been one lesson pretending to be a template; named for\n   its shape it also draws a certificate approaching expiry, a persistence record ageing out, an\n   HA pair failing over, a BGP peer flapping, a DHCP lease and an idle connection timing out.\n   The test a new template has to pass is whether you can say what it draws without naming the\n   technology. Every word the viewer reads is therefore content, not code: the state labels and\n   the clock's name come from the lesson.\n\n   It exists because sequence-ladder could not draw it. A ladder shows who said what to whom;\n   it has no notion of a party's state, so \"marked down\" had to be drawn as an arrow to the\n   member, which says something that does not happen. Here a member has a state, and the thing\n   that changes is the member.\n\n   Everything it draws comes from the insight document's \"content\" object. Drawn on a 378 x 420\n   stage that is scaled to the width of the screen. */\n(function () {\n  'use strict';\n  var RR = window.RR;\n  var W = 378, H = 420;\n  var UP = '#1f9d55', HAIR = '#dfe3ec', NAVY = '#252959', MUTE = '#6b7488';\n\n  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }\n\n  RR.templates['state-timeline'] = {\n    mount: function (frame, c) {\n      var DOWN = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#C8401A';\n\n      var members = c.members;\n      var stage = document.createElement('div');\n      stage.className = 'stage st-stage';\n      stage.style.width = W + 'px';\n      stage.style.height = H + 'px';\n\n      /* Rows are inset from the stage so nothing sits against the container's edge, and the\n         timeline starts clear of the longest member name. */\n      var PAD = 16;\n      var ROW_X = PAD, ROW_W = W - PAD * 2;\n      var TL_X = ROW_X + 100, TL_W = ROW_W - 100 - 10;\n      var TOP = 58;\n\n      /* Three members at 84px fill the stage; four need to be tighter to leave room for the\n         axis and the caption, so the row height is computed rather than fixed. */\n      var AXIS_Y = 316;\n      var rowH = Math.min(84, (AXIS_Y - TOP - 8) / members.length);\n\n      function at(sec) { return TL_X + (sec / c.duration) * TL_W; }\n\n      /* The words on screen belong to the lesson. UP and DOWN suit a pool member; a\n         certificate lesson says VALID and EXPIRED, and a lease says ACTIVE and RELEASED. */\n      var labels = c.labels || {};\n      var labelOn = labels.on || 'UP';\n      var labelOff = labels.off || 'DOWN';\n      var clockName = labels.clock || 'timeout';\n\n      var el = {};\n      function add(cls, parent) {\n        var d = document.createElement('div');\n        d.className = cls;\n        (parent || stage).appendChild(d);\n        return d;\n      }\n\n      /* ---- the monitor doing the asking ------------------------------------------------ */\n      var mon = add('st-monitor');\n      mon.style.cssText += 'left:' + ROW_X + 'px;top:14px;width:' + ROW_W + 'px;';\n      var monName = add('st-monitor-name', mon);\n      monName.textContent = c.monitor.name;\n      if (c.monitor.note) { add('st-monitor-note', mon).textContent = c.monitor.note; }\n\n      /* ---- one row per member ---------------------------------------------------------- */\n      members.forEach(function (m, i) {\n        var y = TOP + i * rowH;\n        var row = add('st-row');\n        row.style.cssText += 'left:' + ROW_X + 'px;top:' + y + 'px;width:' + ROW_W + 'px;height:' + (rowH - 8) + 'px;';\n        el['row' + i] = row;\n\n        el['dot' + i] = add('st-dot', row);\n        el['name' + i] = add('st-name', row);\n        el['name' + i].textContent = m.name;\n        if (m.address) { add('st-addr', row).textContent = m.address; }\n        el['state' + i] = add('st-state', row);\n\n        /* The band is drawn before the ticks so the ticks stay readable over it. */\n        el['band' + i] = add('st-band', row);\n        el['bandlab' + i] = add('st-bandlab', row);\n\n        add('st-lane', row);\n\n        /* A tick per probe: solid and green for a reply, hollow and red for silence. Each is\n           positioned once here and only its opacity changes as the animation runs, so nothing\n           is laid out on every frame. */\n        el['ticks' + i] = m.probes.map(function (p) {\n          var t = add('st-tick' + (p.ok ? '' : ' st-tick-miss'), row);\n          t.style.left = (at(p.at) - ROW_X - 2) + 'px';\n          return t;\n        });\n\n        add('st-clocklab', row).textContent = clockName;\n        el['track' + i] = add('st-track', row);\n        el['track' + i].style.cssText += 'left:' + (TL_X - ROW_X + 32) + 'px;width:' + (TL_W - 32) + 'px;';\n        el['fill' + i] = add('st-fill', el['track' + i]);\n      });\n\n      /* ---- time axis ------------------------------------------------------------------- */\n      var axis = add('st-axis');\n      axis.style.cssText += 'left:' + TL_X + 'px;top:' + AXIS_Y + 'px;width:' + TL_W + 'px;';\n      var ticks = 4;\n      for (var k = 0; k <= ticks; k++) {\n        var sec = Math.round(c.duration * k / ticks);\n        var lab = add('st-axislab', stage);\n        lab.style.left = (at(sec) - 14) + 'px';\n        lab.style.top = (AXIS_Y + 4) + 'px';\n        lab.textContent = sec + 's';\n      }\n\n      el.cap = add('st-cap');\n\n      frame.innerHTML = '';\n      frame.appendChild(stage);\n\n      function fit() {\n        var k = frame.clientWidth / W;\n        if (k <= 0) return;\n        stage.style.transform = 'scale(' + k + ')';\n        frame.style.height = Math.round(H * k) + 'px';\n      }\n      fit();\n      window.addEventListener('resize', fit);\n\n      var showCaptions = true;\n\n      /* Where a member's state is at a given second. A member is down inside any of its down\n         windows; a window with no \"to\" has not ended by the time the lesson does. */\n      function isDown(m, t) {\n        return (m.down || []).some(function (d) {\n          return t >= d.from && (d.to == null || t < d.to);\n        });\n      }\n\n      /* The clock: time since the last reply, as a fraction of the timeout. It is the whole\n         point of this template, so it is computed from the probes rather than authored. */\n      function clock(m, t) {\n        var last = null;\n        m.probes.forEach(function (p) { if (p.ok && p.at <= t) last = p.at; });\n        if (last === null) return 0;\n        return clamp((t - last) / (c.clockSeconds || 16));\n      }\n\n      /* When this member last failed to answer, or -1. */\n      function lastMiss(m, t) {\n        var last = -1;\n        m.probes.forEach(function (p) { if (!p.ok && p.at <= t) last = p.at; });\n        return last;\n      }\n\n      function render(t) {\n        members.forEach(function (m, i) {\n          var down = isDown(m, t);\n          var colour = down ? DOWN : UP;\n\n          el['dot' + i].style.background = colour;\n          el['state' + i].textContent = down ? labelOff : labelOn;\n          el['state' + i].style.color = colour;\n          el['row' + i].style.borderColor = down ? DOWN : HAIR;\n\n          /* The band grows with the clock rather than appearing whole, so the viewer sees how\n             long the member has been out, not just that it was. */\n          var win = (m.down || []).filter(function (d) { return t >= d.from; })[0];\n          var band = el['band' + i], lab = el['bandlab' + i];\n          if (win) {\n            var end = Math.min(t, win.to == null ? c.duration : win.to);\n            /* .13, not 1: the band is a wash the ticks stay readable over. Setting it to 1\n               here overrode the CSS and painted a solid block across the probes. */\n            band.style.opacity = 0.13;\n            band.style.left = (at(win.from) - ROW_X) + 'px';\n            band.style.width = Math.max(0, at(end) - at(win.from)) + 'px';\n            band.style.background = DOWN;\n            lab.style.opacity = (t - win.from) > 1 ? 1 : 0;\n            lab.style.left = (at(win.from) - ROW_X) + 'px';\n            lab.style.color = DOWN;\n            lab.textContent = win.label || 'no new connections';\n          } else {\n            band.style.opacity = 0;\n            lab.style.opacity = 0;\n          }\n\n          m.probes.forEach(function (p, j) {\n            el['ticks' + i][j].style.opacity = t >= p.at ? 1 : 0;\n          });\n\n          /* The bar is the clock, and its colour is the warning. It only turns red once the\n             member has actually missed a probe, so a healthy member at the far end of its\n             interval stays green instead of looking like it is about to fail. */\n          var f = clock(m, t);\n          var missing = m.probes.some(function (p) { return !p.ok && p.at <= t; }) &&\n                        !m.probes.some(function (p) { return p.ok && p.at <= t && p.at > lastMiss(m, t); });\n          el['fill' + i].style.width = (f * 100) + '%';\n          el['fill' + i].style.background = (down || missing) ? DOWN : UP;\n        });\n\n        if (showCaptions) {\n          var text = '', part = 0;\n          c.captions.forEach(function (cap) { if (t >= cap.at) text = cap.text; });\n          (c.parts || []).forEach(function (p, i) { if (t >= p) part = i + 1; });\n          var total = (c.parts || []).length;\n          el.cap.innerHTML = total > 1\n            ? '<b>Part ' + part + ' of ' + total + '.</b> ' + text\n            : text;\n        }\n      }\n\n      return {\n        duration: c.duration,\n        render: render,\n        setCaptions: function (on) { showCaptions = on; el.cap.style.opacity = on ? 1 : 0; },\n        destroy: function () { window.removeEventListener('resize', fit); }\n      };\n    }\n  };\n})();\n",
+    "css": "/* ---- state-timeline ----------------------------------------------------------------------\n   A monitor at the top and members as rows, each with a probe timeline, a band for the time\n   it was out of service, and a bar for the clock. Every selector is prefixed .st- so the\n   template cannot reach the app's own shell; build-templates.js slices these out by that\n   prefix and stores them on the template document. */\n.st-stage { position: relative; }\n.st-monitor { position: absolute; border: 1px solid #c9d0e4; background: #f2f4f9; border-radius: 8px; padding: 6px 10px; box-sizing: border-box; }\n.st-monitor-name { font-size: 12px; font-weight: 700; color: #252959; line-height: 1.2; }\n.st-monitor-note { font-size: 8.5px; color: #6b7488; line-height: 1.3; }\n.st-row { position: absolute; border: 1px solid #dfe3ec; border-radius: 8px; background: #fff; box-sizing: border-box; transition: border-color .25s; }\n.st-dot { position: absolute; left: 12px; top: 14px; width: 9px; height: 9px; border-radius: 50%; transition: background .25s; }\n.st-name { position: absolute; left: 27px; top: 10px; font-size: 11px; font-weight: 700; color: #252959; }\n.st-addr { position: absolute; left: 27px; top: 24px; font-size: 8px; color: #6b7488; }\n.st-state { position: absolute; left: 27px; top: 38px; font-size: 8px; font-weight: 700; transition: color .25s; }\n/* The lane the ticks stand on. Positioned to match TL_X in the renderer. */\n.st-lane { position: absolute; left: 100px; right: 10px; top: 24px; height: 1px; background: #dfe3ec; }\n/* A probe. Solid green for a reply; hollow and red for silence, which has to read as an\n   absence rather than as a different kind of event. */\n.st-tick { position: absolute; top: 14px; width: 4px; height: 10px; background: #1f9d55; border-radius: 1px; transition: opacity .2s; }\n.st-tick-miss { background: transparent; border: 1.2px solid #C8401A; border-top-width: 3px; }\n.st-band { position: absolute; top: 8px; height: 30px; opacity: .13; border-radius: 3px; transition: opacity .3s; }\n.st-bandlab { position: absolute; top: 42px; font-size: 7.5px; font-weight: 700; transition: opacity .3s; white-space: nowrap; }\n.st-clocklab { position: absolute; left: 100px; top: 54px; font-size: 7px; color: #6b7488; }\n.st-track { position: absolute; top: 54px; height: 6px; border-radius: 3px; background: #eef0f6; overflow: hidden; }\n.st-fill { height: 100%; border-radius: 3px; width: 0; transition: width .2s linear, background .3s; }\n.st-axis { position: absolute; height: 1px; background: #dfe3ec; }\n.st-axislab { position: absolute; width: 28px; text-align: center; font-size: 7px; color: #6b7488; }\n.st-cap { position: absolute; left: 16px; right: 16px; top: 342px; font-size: 10px; line-height: 1.35; color: #252959; transition: opacity .3s; }",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "state-timeline",
+      "type": "object",
+      "required": [
+        "duration",
+        "monitor",
+        "members",
+        "captions",
+        "parts"
+      ],
+      "properties": {
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Required: the length of the animation in seconds."
+        },
+        "monitor": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Required: what is doing the probing, e.g. \"BIG-IP\"."
+            },
+            "note": {
+              "type": "string",
+              "description": "One short line of settings, e.g. \"LTM, http monitor, interval 5s, timeout 16s\"."
+            }
+          }
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "Required: the things being watched, drawn as rows. Four is the most that leaves room for the axis and the caption.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "probes"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Required: unique within members."
+              },
+              "name": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string",
+                "description": "Keep short: it sits under the name in small type."
+              },
+              "probes": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Required: every probe sent to this member, in time order. A member that is never probed reads as if it failed.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "at",
+                    "ok"
+                  ],
+                  "properties": {
+                    "at": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "ok": {
+                      "type": "boolean",
+                      "description": "True if the member answered. False draws a hollow tick, meaning silence."
+                    }
+                  }
+                }
+              },
+              "down": {
+                "type": "array",
+                "description": "When this member was out of service. Omit it entirely for a member that never goes down; do not supply an empty array.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "to": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "When it came back. Null or absent means it is still down when the lesson ends."
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "What being down means here. Defaults to \"no new connections\"."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "captions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "at",
+              "text"
+            ],
+            "properties": {
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "clockSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The seconds of silence that change the state. The clock bar is drawn against it. Defaults to 16."
+        },
+        "labels": {
+          "type": "object",
+          "description": "The words on screen. Defaults to UP, DOWN and timeout.",
+          "properties": {
+            "on": {
+              "type": "string"
+            },
+            "off": {
+              "type": "string"
+            },
+            "clock": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "rules": [
+      {
+        "kind": "range",
+        "path": "members[].probes[].at",
+        "min": 0,
+        "maxPath": "duration",
+        "message": "Every probe happens inside the animation: between 0 and content.duration."
+      },
+      {
+        "kind": "ascending",
+        "path": "members[].probes[].at",
+        "message": "A member's probes must be in time order."
+      },
+      {
+        "kind": "range",
+        "path": "members[].down[].from",
+        "min": 0,
+        "maxPath": "duration",
+        "message": "A down window starts inside the animation."
+      },
+      {
+        "kind": "range",
+        "path": "members[].down[].to",
+        "min": 0,
+        "maxPath": "duration",
+        "message": "A down window ends inside the animation."
+      },
+      {
+        "kind": "compare",
+        "path": "members[].down[]",
+        "left": "from",
+        "op": "<",
+        "right": "to",
+        "message": "A member comes back after it went down, not before: \"to\" must be greater than \"from\"."
+      },
+      {
+        "kind": "range",
+        "path": "captions[].at",
+        "min": 0,
+        "maxPath": "duration",
+        "message": "Every caption lands inside the animation."
+      },
+      {
+        "kind": "ascending",
+        "path": "captions[].at",
+        "message": "captions must be in ascending order."
+      },
+      {
+        "kind": "startsAt",
+        "path": "captions[].at",
+        "value": 0,
+        "message": "The first caption must be at 0, or the lesson opens with no words."
+      },
+      {
+        "kind": "ascending",
+        "path": "parts",
+        "message": "parts must be ascending."
+      },
+      {
+        "kind": "startsAt",
+        "path": "parts",
+        "value": 0,
+        "message": "parts must start at 0."
+      },
+      {
+        "kind": "range",
+        "path": "parts",
+        "min": 0,
+        "maxPath": "duration",
+        "message": "Every part begins inside the animation."
       }
     ],
     "status": "published"
