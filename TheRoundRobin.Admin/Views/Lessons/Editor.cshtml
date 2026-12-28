@@ -184,7 +184,14 @@
 
             <h2 class="sec">Page on the website</h2>
             <div class="check-row">
-                <input asp-for="Form.PublishToWeb" name="PublishToWeb" type="checkbox" id="PublishToWeb" />
+                @* Written out rather than asp-for'd. The tag helper names its hidden companion
+                   after the model prefix (Form.PublishToWeb) while every field on this form posts
+                   unprefixed, so an unticked box posted nothing at all and the required rule it
+                   also emits rejected the save. The pair below posts false when unticked and true
+                   when ticked, which is the whole behaviour a checkbox needs. *@
+                <input type="checkbox" name="PublishToWeb" id="PublishToWeb" value="true"
+                       @(Model.Form.PublishToWeb ? "checked" : "") />
+                <input type="hidden" name="PublishToWeb" value="false" />
                 <label for="PublishToWeb" class="lbl inline">Add a link to the full page on approxee.eu</label>
             </div>
             <p class="hint block">
