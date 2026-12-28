@@ -1,0 +1,58 @@
+@model TemplateDetail
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Nav"] = "Templates";
+}
+
+<div class="head">
+    <div>
+        <h1><code>@Model.Name</code></h1>
+        <p class="sub">@Model.Summary</p>
+    </div>
+    <div class="head-side">
+        @if (Model.IsDraft)
+        {
+            <span class="pill pill-warn">Draft</span>
+        }
+        else
+        {
+            <span class="pill pill-ok">Published</span>
+        }
+    </div>
+</div>
+
+<p class="sub">
+    Version @Model.Version · @Model.Rules rules · renderer @Model.RendererBytes bytes · CSS @Model.CssBytes bytes.
+    @if (Model.IsDraft)
+    {
+        <text>
+            This is the code the app will download and execute once it is published. Read it before
+            you do.
+        </text>
+    }
+</p>
+
+<div class="actions">
+    @if (Model.IsDraft)
+    {
+        <form method="post" asp-action="Publish" asp-route-name="@Model.Name" class="inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary">Publish</button>
+        </form>
+    }
+    else
+    {
+        <form method="post" asp-action="Withdraw" asp-route-name="@Model.Name" class="inline"
+              onsubmit="return confirm('Withdraw @Model.Name? Any lesson that uses it will have nothing to draw until it is published again.');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn">Withdraw</button>
+        </form>
+    }
+    <a asp-action="Index" class="btn">Back</a>
+</div>
+
+<h2>Renderer</h2>
+<pre class="code">@Model.Renderer</pre>
+
+<h2>CSS</h2>
+<pre class="code">@Model.Css</pre>

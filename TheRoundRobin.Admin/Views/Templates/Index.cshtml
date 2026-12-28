@@ -1,0 +1,85 @@
+@model List<TemplateSummary>
+@{
+    ViewData["Title"] = "Templates";
+    ViewData["Nav"] = "Templates";
+    var drafts = Model.Count(t => t.IsDraft);
+}
+
+<div class="head">
+    <div>
+        <h1>Templates</h1>
+        <p class="sub">
+            The animations a lesson can use. A template is the JavaScript the app downloads and runs,
+            so one written by a generator arrives as a draft: nothing validates against it and the app
+            is never sent it until you publish it here.
+        </p>
+    </div>
+    <div class="head-side">
+        @if (drafts > 0)
+        {
+            <span class="stamp">@drafts awaiting review</span>
+        }
+        else
+        {
+            <span class="stamp faintly">Nothing awaiting review</span>
+        }
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="empty">No templates. That should not happen: the app cannot draw anything without one.</p>
+}
+else
+{
+    <table class="grid">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>What it draws</th>
+                <th>Rules</th>
+                <th>Size</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var t in Model.OrderBy(x => x.IsDraft ? 0 : 1).ThenBy(x => x.Name))
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-name="@t.Name"><code>@t.Name</code></a></td>
+                <td class="muted">@t.Summary</td>
+                <td>@t.Rules</td>
+                <td class="muted">@(((t.RendererBytes + t.CssBytes) / 1024.0).ToString("0.0")) KB</td>
+                <td>
+                    @if (t.IsDraft)
+                    {
+                        <span class="pill pill-warn">Draft</span>
+                    }
+                    else
+                    {
+                        <span class="pill pill-ok">Published</span>
+                    }
+                </td>
+                <td class="right">
+                    @if (t.IsDraft)
+                    {
+                        <form method="post" asp-action="Publish" asp-route-name="@t.Name" class="inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-primary">Publish</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="Withdraw" asp-route-name="@t.Name" class="inline"
+                              onsubmit="return confirm('Withdraw @t.Name? Any lesson that uses it will have nothing to draw until it is published again.');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn">Withdraw</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

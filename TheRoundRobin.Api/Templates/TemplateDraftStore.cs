@@ -31,6 +31,39 @@ public sealed class TemplateDraftStore(MongoConnection mongo)
     private IMongoCollection<TemplateDocument> Docs =>
         mongo.Database.GetCollection<TemplateDocument>(mongo.Prefix + "templates");
 
+    /// <summary>Every template with its status, for the administrator who decides.</summary>
+    public async Task<List<TemplateDocument>> ListAllAsync(CancellationToken ct) =>
+        await Docs.Find(Builders<TemplateDocument>.Filter.Empty)
+                  .SortBy(d => d.Name).ToListAsync(ct);
+
+    /// <summary>
+    /// Publishes a draft, or withdraws a published template back to draft.
+    ///
+    /// <para>
+    /// This is the administrator's half of the split, and the only way a template a generator
+    /// wrote becomes code the app will run. Withdrawing is here too, because a template that
+    /// turns out to draw something wrong needs taking out of service without being deleted:
+    /// deleting it would leave every lesson that names it with nothing to draw.
+    /// </para>
+    /// </summary>
+    public async Task<TemplateWriteResult> SetStatusAsync(string name, string status, CancellationToken ct)
+    {
+        if (status is not ("published" or "draft"))
+            return new TemplateWriteResult(TemplateWriteStatus.Invalid, "A template is either published or draft.");
+
+        var updated = await Docs.FindOneAndUpdateAsync<TemplateDocument>(
+            Builders<TemplateDocument>.Filter.Eq(d => d.Name, name),
+            Builders<TemplateDocument>.Update
+                .Set(d => d.Status, status)
+                .Set(d => d.UpdatedAt, DateTime.UtcNow),
+            new FindOneAndUpdateOptions<TemplateDocument> { ReturnDocument = ReturnDocument.After },
+            ct);
+
+        return updated is null
+            ? new TemplateWriteResult(TemplateWriteStatus.Invalid, $"No template called \"{name}\".")
+            : new TemplateWriteResult(TemplateWriteStatus.Ok, null, updated);
+    }
+
     public async Task<TemplateWriteResult> CreateDraftAsync(NewTemplateRequest request, CancellationToken ct)
     {
         var name = (request.Name ?? "").Trim().ToLowerInvariant();
