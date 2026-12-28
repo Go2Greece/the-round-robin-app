@@ -75,8 +75,16 @@ public sealed class AdminApiClient(IHttpClientFactory factory, ILogger<AdminApiC
             }
             catch (JsonException e)
             {
-                log.LogWarning(e, "The API answered {Status} with a body that could not be read.", status);
-                return ApiResult<T>.Failure(status, "The API answered with something unexpected.");
+                // The body goes in the log, trimmed. Without it this failure says only that
+                // something was unexpected, which is what it said when a template published
+                // perfectly well and the page reported an error: no way to tell a gzip stream
+                // from an HTML error page from a genuine shape mismatch. The body is the API's
+                // own response, and the key is in the request, never the response.
+                var unreadable = await SafeBodyAsync(response, ct);
+                log.LogWarning(e, "The API answered {Status} with a body that could not be read as {Type}: {Body}",
+                    status, typeof(T).Name, unreadable);
+                return ApiResult<T>.Failure(status,
+                    $"The API answered {status} but the reply could not be read. The administration log has the body.");
             }
         }
 
@@ -84,6 +92,24 @@ public sealed class AdminApiClient(IHttpClientFactory factory, ILogger<AdminApiC
         var body = await response.Content.ReadAsStringAsync(ct);
         var (message, fields) = Describe(body, status);
         return ApiResult<T>.Failure(status, message, fields);
+    }
+
+    /// <summary>The first part of a response body, for the log. Never throws: it is only ever
+    /// called because something already went wrong.</summary>
+    private static async Task<string> SafeBodyAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            var text = await response.Content.ReadAsStringAsync(ct);
+            return text.Length > 300 ? text[..300] + "..." : text;
+        }
+        catch (Exception)
+        {
+            var encoding = response.Content.Headers.ContentEncoding;
+            return encoding.Count > 0
+                ? $"(unreadable; Content-Encoding: {string.Join(", ", encoding)})"
+                : "(unreadable)";
+        }
     }
 
     /// <summary>Turns an error body into a sentence and, where there is one, a field-by-field list.</summary>

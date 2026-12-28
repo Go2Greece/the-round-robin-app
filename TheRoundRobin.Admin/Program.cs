@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Globalization;
 using System.Threading.RateLimiting;
@@ -40,8 +41,20 @@ void UseApi(HttpClient client, string key)
         client.DefaultRequestHeaders.Add(AdminApiOptions.HeaderName, key);
 }
 
-builder.Services.AddHttpClient(AdminApiOptions.ReadClient, c => UseApi(c, apiOptions.ReadOnlyKey));
-builder.Services.AddHttpClient(AdminApiOptions.WriteClient, c => UseApi(c, apiOptions.ReadWriteKey));
+// The API runs UseResponseCompression, and the Worker in front of it can add compression of
+// its own to a subrequest. A handler that does not decompress then hands the JSON reader a
+// gzip stream, which fails as "the API answered with something unexpected" on a call that in
+// fact succeeded. Asking for decompression also makes the client send Accept-Encoding, so the
+// two ends agree rather than guess.
+static HttpMessageHandler Handler() => new SocketsHttpHandler
+{
+    AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
+};
+
+builder.Services.AddHttpClient(AdminApiOptions.ReadClient, c => UseApi(c, apiOptions.ReadOnlyKey))
+    .ConfigurePrimaryHttpMessageHandler(Handler);
+builder.Services.AddHttpClient(AdminApiOptions.WriteClient, c => UseApi(c, apiOptions.ReadWriteKey))
+    .ConfigurePrimaryHttpMessageHandler(Handler);
 
 builder.Services.AddScoped<AdminApiClient>();
 builder.Services.AddScoped<VendorApiClient>();
