@@ -336,3 +336,19 @@ Blocked on Graham's call on two things:
 Whichever is chosen it needs: a parser in the app's renderer that emits elements rather than
 HTML, CSS for the roles in both modes, an editor control in the Lesson Editor, and the same
 vocabulary published to the MCP so a generated lesson can use it.
+
+## The login lockout message is a query string, not state
+
+`AccountController.Login` shows "Too many attempts. Try again in about N minutes." when the URL
+carries `?tooMany=1&retryAfter=N`. Anyone can type that, and a URL kept in the address bar goes on
+showing it after the lockout has expired, which is how it wasted twenty minutes on 28 December
+2026: the page said he was locked out when he was not, so he stopped trying.
+
+The throttle itself is real, in `AdminPasswordService`: five failures from one address inside five
+minutes. Only the message is in the wrong place.
+
+**What it should do.** The POST should answer from the throttle's own state, and a GET should ask
+the throttle whether this address is locked out rather than believe the URL. Then the message
+cannot be faked, cannot linger, and tells the truth about the time remaining.
+
+Blocked on nothing. It is small, and it is worth doing before anyone else uses the Admin.
