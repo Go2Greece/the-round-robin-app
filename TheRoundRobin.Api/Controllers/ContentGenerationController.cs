@@ -30,7 +30,9 @@ namespace TheRoundRobin.Api.Controllers;
 public class ContentGenerationController(
     IInsightAdminStore store,
     IVendorAdminStore vendors,
-    TemplateRegistry templates) : ControllerBase
+    TemplateRegistry templates,
+    TheRoundRobin.Api.Templates.TemplateDraftStore templateDrafts,
+    TheRoundRobin.Api.Templates.ITemplateSource templateSource) : ControllerBase
 {
     /// <summary>The vendors a lesson can be written for.</summary>
     // GET /api/content/vendors
@@ -164,6 +166,55 @@ public class ContentGenerationController(
         if (queued.Status is not InsightWriteStatus.Ok) return Failed(queued).Result!;
 
         return CreatedAtAction(nameof(Get), new { id }, await store.BriefAsync(id, ct));
+    }
+
+    /// <summary>
+    /// Writes a new animation template, as a draft.
+    ///
+    /// <para>
+    /// This is the one route here that takes code rather than data, which is why it can only
+    /// create and can only create a draft. A template is the JavaScript every phone downloads
+    /// and runs, so the same split that governs lessons governs this: a generator may write one,
+    /// only an administrator may publish it. There is no route here that publishes a template,
+    /// changes one, or deletes one, and a name already in rr_templates is refused rather than
+    /// overwritten, because overwriting changes how every published lesson using it draws.
+    /// </para>
+    ///
+    /// <para>
+    /// The point of it is that adding a kind of diagram stops needing a database shell. December
+    /// put templates in rr_templates so a new one would be an insert rather than a release;
+    /// without this route that insert still meant someone at a terminal with the Atlas
+    /// connection string, which is the same bottleneck one step along.
+    /// </para>
+    /// </summary>
+    // POST /api/content/templates
+    [HttpPost("templates")]
+    public async Task<ActionResult<object>> CreateTemplate([FromBody] NewTemplateRequest request, CancellationToken ct)
+    {
+        var result = await templateDrafts.CreateDraftAsync(request, ct);
+
+        if (result.Status is TheRoundRobin.Api.Templates.TemplateWriteStatus.NameTaken)
+            return Conflict(new { error = result.Problem });
+
+        if (result.Status is not TheRoundRobin.Api.Templates.TemplateWriteStatus.Ok)
+            return BadRequest(new { error = result.Problem });
+
+        // So the next read sees it rather than a cached list from up to thirty seconds ago.
+        templateSource.Forget();
+
+        var doc = result.Value!;
+        return Created($"/api/templates/{doc.Name}", new
+        {
+            name = doc.Name,
+            status = doc.Status,
+            version = doc.Version,
+            summary = doc.Summary,
+            rules = doc.Rules.Count,
+            rendererBytes = doc.Renderer.Length,
+            cssBytes = doc.Css.Length,
+            note = "Written as a draft. It is not served to the app, and content cannot be " +
+                   "validated against it, until an administrator publishes it."
+        });
     }
 
     [HttpPost("insights/{id}/claim")]

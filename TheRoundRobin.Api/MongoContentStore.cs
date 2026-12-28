@@ -146,8 +146,27 @@ public sealed class MongoContentStore : IContentStore
         stages.Add(new BsonDocument("$lookup", new BsonDocument
         {
             ["from"] = _prefix + "templates",
-            ["localField"] = "template",
-            ["foreignField"] = "name",
+            // Matched on the name AND on being published. A draft template is code nobody has
+            // reviewed, and the app runs what it is sent, so it must not be reachable even by a
+            // lesson that names it. MongoTemplateSource already refuses to validate against a
+            // draft; this closes the other door.
+            ["let"] = new BsonDocument("n", "$template"),
+            ["pipeline"] = new BsonArray
+            {
+                new BsonDocument("$match", new BsonDocument("$expr", new BsonDocument("$and", new BsonArray
+                {
+                    new BsonDocument("$eq", new BsonArray { "$name", "$$n" }),
+                    // A document with no status predates the field and is read as published,
+                    // which is how every other absent field in this database is treated. Only a
+                    // template explicitly marked otherwise is withheld.
+                    new BsonDocument("$ne", new BsonArray
+                    {
+                        new BsonDocument("$ifNull", new BsonArray { "$status", "published" }),
+                        "draft"
+                    })
+                }))),
+                new BsonDocument("$limit", 1)
+            },
             ["as"] = "_tpl"
         }));
         stages.Add(new BsonDocument("$project", project));

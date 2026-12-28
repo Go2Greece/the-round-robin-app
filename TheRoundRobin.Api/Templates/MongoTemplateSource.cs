@@ -45,7 +45,10 @@ public sealed class MongoTemplateSource(MongoConnection mongo, ILogger<MongoTemp
         IReadOnlyCollection<ITemplateSchema> loaded;
         try
         {
-            var docs = Docs.Find(Builders<TemplateDocument>.Filter.Eq(d => d.Status, "published")).ToList();
+            // Not Eq("published"): a template seeded before the status field existed has no
+            // status at all, and Eq would quietly hide it, which reads to an author as "that
+            // template does not exist". Only an explicit draft is withheld.
+            var docs = Docs.Find(Builders<TemplateDocument>.Filter.Ne(d => d.Status, "draft")).ToList();
             loaded = docs.Select(ITemplateSchema (d) => new DatabaseTemplateSchema(d)).ToList();
         }
         catch (Exception e)

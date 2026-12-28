@@ -25,6 +25,7 @@ builder.Services.AddSingleton<ISettingsStore, MongoSettingsStore>();
 // in that collection: no code here, no deployment, no app release.
 builder.Services.AddSingleton<ITemplateSource, MongoTemplateSource>();
 builder.Services.AddSingleton<TemplateRegistry>();
+builder.Services.AddSingleton<TheRoundRobin.Api.Templates.TemplateDraftStore>();
 builder.Services.AddSingleton<IUserAlertStore, MongoUserAlertStore>();
 
 // Keep property names exactly as they are stored in the database.

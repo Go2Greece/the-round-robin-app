@@ -189,6 +189,33 @@ public static class LessonTools
         Call(api.PostAsync($"api/content/insights/{Uri.EscapeDataString(insightId)}/fail",
             new { ClaimedBy = claimedBy, Error = error }, ct));
 
+    [McpServerTool(Name = "create_template"), Description(
+        "Adds a new animation template, as a draft. Use it when no existing template can draw a " +
+        "lesson: list_templates first, and only add one when the answer is genuinely no, because " +
+        "a near-enough existing template is better than a new one nobody else will reuse. " +
+        "A template is the JavaScript the app downloads and runs, so this writes a draft that an " +
+        "administrator must publish before any lesson can use it or the app can draw it. There is " +
+        "no tool that publishes, changes or deletes one, and a name already in use is refused " +
+        "rather than overwritten. Returns the name to use as a lesson's template once published.")]
+    public static Task<string> CreateTemplate(
+        RoundRobinApi api,
+        [Description("The template's name, which a lesson names to use it. Lower-case letters, digits and single hyphens, e.g. \"monitor-state\".")] string name,
+        [Description("One line on what it draws and what it suits, shown in the template picker.")] string summary,
+        [Description("The JavaScript that draws it. It must assign to RR.templates['<name>'] an object with a mount(frame, content) function returning { duration, render(second), setCaptions, destroy }. Draw on the 378 x 420 stage the other templates use.")] string renderer,
+        [Description("JSON Schema for the content an author supplies. Require every field the renderer reads, or a lesson will pass validation and then fail to draw.")] JsonNode schema,
+        [Description("The CSS it needs. Prefix every selector, e.g. \".ms-\", so it cannot touch the app's own shell.")] string? css = null,
+        [Description("What the schema cannot express, as rule objects: kind, path, and the fields that kind takes. Kinds: range, reference, compare, ascending, startsAt, noOverlap, countWhere, sameLength.")] JsonNode? rules = null,
+        CancellationToken ct = default) =>
+        Call(api.PostAsync("api/content/templates", new
+        {
+            name,
+            summary,
+            renderer,
+            css = css ?? "",
+            schema,
+            rules = rules ?? new JsonArray()
+        }, ct));
+
     // -------------------------------------------------------------------------------
 
     private static int Clamp(int limit) => limit <= 0 ? 20 : Math.Min(limit, 100);
