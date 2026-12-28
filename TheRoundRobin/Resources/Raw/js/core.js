@@ -147,6 +147,7 @@
       if (r.width <= 0) return;
       var f = (e.clientX - r.left) / r.width;
       self.t = Math.max(0, Math.min(1, f)) * self.duration;
+      if (self.audio) { try { self.audio.currentTime = self.t; } catch (x) { /* not seekable yet */ } }
       self.paint();
     }
     this.seek.addEventListener('pointerdown', function (e) {
@@ -162,9 +163,94 @@
     var reduce = false;
     try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (x) { /* ignore */ }
     this.playing = opts.autoplay !== false && !reduce;
+
+    // ---- narration -----------------------------------------------------------------------
+    // Two clocks. The recording runs at the speed a person talks; the animation runs on the
+    // timings the content describes, where a 16 second timeout really is 16 seconds. They are
+    // not the same clock and neither can be stretched to fit the other: speeding the voice up
+    // makes it sound wrong, and stretching the animation makes the numbers it teaches a lie.
+    //
+    // So the two are pinned together at named moments - anchors - and the time between them is
+    // mapped straight across. The voice is what plays; the diagram follows it. Dwell on a point
+    // for an extra four seconds and the animation waits with you, because the next anchor has
+    // not arrived.
+    //
+    // Anchors are [{ audio: seconds-into-the-recording, animation: seconds-into-the-diagram }].
+    // With none, or with no recording, this whole section is skipped and the player runs on its
+    // own clock exactly as it always did.
+    this.anchors = null;
+    this.audio = null;
+    if (opts.narration && opts.narration.url) {
+      var given = (opts.narration.anchors || []).slice().sort(function (a, b) { return a.audio - b.audio; });
+      // Both ends are pinned, so a recording never maps off the end of the diagram.
+      if (!given.length || given[0].audio > 0) given.unshift({ audio: 0, animation: 0 });
+      this.anchors = given;
+
+      this.audio = new Audio();
+      this.audio.preload = 'auto';
+      this.audio.src = opts.narration.url;
+      this.narrationFailed = false;
+
+      this.audio.addEventListener('error', function () {
+        // A recording that will not load must not take the lesson with it: drop back to the
+        // player's own clock rather than show a diagram that never moves.
+        self.narrationFailed = true;
+        self.anchors = null;
+        self.audio = null;
+        self.duration = opts.duration;
+        if (opts.onNarration) opts.onNarration('failed');
+      });
+      this.audio.addEventListener('loadedmetadata', function () {
+        if (isFinite(self.audio.duration) && self.audio.duration > 0) self.duration = self.audio.duration;
+        if (opts.onNarration) opts.onNarration('ready');
+        self.paint();
+      });
+      this.audio.addEventListener('ended', function () { self.playing = false; self.paint(); });
+    }
+
+    // Where the diagram should be, for a given moment in the recording. Straight-line between
+    // the two anchors it falls between; beyond the last one it carries on at that same rate, so
+    // a recording that runs past its last anchor does not freeze the picture.
+    this.toAnimation = function (audioT) {
+      var a = self.anchors;
+      if (!a || !a.length) return audioT;
+      if (audioT <= a[0].audio) return a[0].animation;
+      for (var i = 1; i < a.length; i++) {
+        if (audioT <= a[i].audio) {
+          var span = a[i].audio - a[i - 1].audio;
+          var f = span > 0 ? (audioT - a[i - 1].audio) / span : 1;
+          return a[i - 1].animation + f * (a[i].animation - a[i - 1].animation);
+        }
+      }
+      var last = a[a.length - 1];
+      return Math.min(opts.duration, last.animation + (audioT - last.audio));
+    };
+
+    // The way back, for the scrub bar: drag to a moment in the diagram and the voice moves there.
+    this.toAudio = function (animT) {
+      var a = self.anchors;
+      if (!a || !a.length) return animT;
+      if (animT <= a[0].animation) return a[0].audio;
+      for (var i = 1; i < a.length; i++) {
+        if (animT <= a[i].animation) {
+          var span = a[i].animation - a[i - 1].animation;
+          var f = span > 0 ? (animT - a[i - 1].animation) / span : 1;
+          return a[i - 1].audio + f * (a[i].audio - a[i - 1].audio);
+        }
+      }
+      var last = a[a.length - 1];
+      return last.audio + (animT - last.animation);
+    };
+
     this.step = function (now) {
       if (self.dead) return;
-      if (self.playing && self.last != null) {
+      if (self.audio) {
+        // The recording is the clock. Nothing is counted here; it is read.
+        self.t = self.audio.currentTime;
+        if (self.playing && self.audio.paused) { try { self.audio.play(); } catch (x) { /* ignore */ } }
+        if (!self.playing && !self.audio.paused) self.audio.pause();
+        self.paint();
+      } else if (self.playing && self.last != null) {
         self.t += Math.min(0.1, (now - self.last) / 1000);
         if (self.t >= self.duration) { self.t = self.duration; self.playing = false; }
         self.paint();
@@ -193,10 +279,13 @@
       this.seek.setAttribute('aria-valuenow', String(Math.floor(this.t)));
       this.seek.setAttribute('aria-valuetext', text);
     }
-    this.opts.onTime(this.t);
+    // The diagram is told where the diagram should be, which is not where the recording is.
+    this.opts.onTime(this.anchors ? this.toAnimation(this.t) : this.t);
   };
   RR.Player.prototype.destroy = function () {
     this.dead = true;
     if (this.raf) window.cancelAnimationFrame(this.raf);
+    // Stop the voice with the view, or it carries on talking over the next lesson.
+    if (this.audio) { try { this.audio.pause(); this.audio.src = ''; } catch (x) { /* ignore */ } this.audio = null; }
   };
 })();

@@ -410,3 +410,52 @@ nothing. `RR.Player` counts frames with `requestAnimationFrame`, so `t` has to c
 
 `GET /__build` on any of the four Workers says which build is actually *running*, which is a
 different question from which is deployed. Two days went mostly on not being able to ask it.
+
+## Voiceover: the mechanism is built and proved (28 December 2026)
+
+`RR.Player` takes an optional `narration: { url, anchors }`. With it, the recording is the
+clock: `t` is read from `audio.currentTime` rather than counted from `requestAnimationFrame`,
+and the diagram is told where it should be by mapping that time through the anchors. Without
+it, nothing changes - the player runs on its own clock exactly as before.
+
+**Anchors** are `[{ audio, animation }]`: pairs of seconds pinning a moment in the recording to
+a moment in the diagram. Between two anchors the mapping is a straight line; past the last one
+it carries on at the same rate so a recording that overruns does not freeze the picture. Both
+ends are pinned, so a recording can never map off the end of the diagram.
+
+Why not simply stretch one to fit the other: speeding a voice up makes it sound wrong, and
+stretching the animation makes the numbers it teaches a lie - a 16 second timeout has to be 16
+seconds. Two clocks, pinned at named moments, is the only honest answer.
+
+Proved with a stand-in recording (espeak, 27.7s) against an 80s diagram:
+
+```
+  voice      0s  ->  diagram   0.0s   <- anchor
+  voice      3s  ->  diagram  17.9s
+  voice   5.53s  ->  diagram  33.0s   <- anchor
+  voice      9s  ->  diagram  40.5s
+  voice  12.91s  ->  diagram  49.0s   <- anchor
+  voice     17s  ->  diagram  56.1s
+  voice  20.94s  ->  diagram  63.0s   <- anchor
+```
+
+`docs/narration-proof.png` is the diagram at voice 14s: Member 2 down, the timeout bar full,
+and the caption saying what the voice is saying at that second.
+
+**Learned the hard way, and it matters for hosting:** the browser reports no seekable range
+unless the server answers HTTP Range requests, and `currentTime` then silently will not move.
+Whatever serves the audio (R2 behind a Worker) must support Range, or the scrub bar will not
+work on a phone.
+
+### What is still open
+
+- **A lesson carries no narration yet.** `rr_insights` needs an audio URL and the anchor list,
+  the mobile projection needs them added to the allow-list on purpose, and `views.js` needs to
+  pass them to the player. Deliberately not guessed at: where the file lives (R2) and how it is
+  uploaded are Graham's calls.
+- **Where the anchors come from.** If Graham reads the captions as script, word timings from a
+  transcription give them automatically. If he talks freely, he marks them by hand - which
+  argues for a small page in the Admin that plays the recording beside the diagram and records
+  a mark on a keypress.
+- **Nothing records or uploads audio yet.** `/tmp/claude-0/s/630917284635/scratchpad/talk-over-me.mp4`
+  is the silent prompter to talk over; it is a scratch file and will not survive.
