@@ -105,6 +105,13 @@ h1,h2,h3,p{margin:0}
 .stage-frame{margin-top:8px;border:1px solid var(--hair);border-radius:8px;overflow:hidden;position:relative;background:#fff}
 .viz.sticky{position:sticky;top:0;z-index:3;background:#fff;margin:8px -16px 0;padding:0 16px;border-bottom:1px solid var(--hair)}
 .viz.sticky .stage-frame{margin-top:0}
+/* The diagram frame is never wider than what holds it. Without this a container that
+   overflows its parent - the sticky diagram's negative margins are one way to get there -
+   lets the frame run past the right edge while the left stays padded, so the boxes sit
+   against the right border with a gap down the left. The stage scales to the frame, so the
+   frame being too wide is the whole fault. */
+.viz{box-sizing:border-box;max-width:100%}
+.stage-frame{box-sizing:border-box;max-width:100%}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .caption{font-size:13px;line-height:18px;color:var(--ink)}
 .caption b{font-weight:600}
