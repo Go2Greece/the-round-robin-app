@@ -19,8 +19,40 @@ public class MainPage : ContentPage
             BackgroundColor = Colors.White
         };
         _webView.HandlerChanged += OnWebViewReady;
+        _webView.Navigating += OnNavigating;
         Content = _webView;
         Loaded += (_, _) => KeepClearOfSystemBars();
+    }
+
+    /// <summary>
+    /// A link to the web opens in the phone's browser, not in here.
+    ///
+    /// The app is one web view showing pages loaded from inside the package, so following a
+    /// link to the internet in place would replace the app with a web page and leave no way
+    /// back: there is no address bar and no browser chrome, because this is not a browser.
+    /// The links used to carry target="_blank" to say so, which Android's web view ignores
+    /// unless the app opts into multiple windows and handles onCreateWindow - so the tap
+    /// registered, nothing opened, and nothing was logged. They are ordinary links now, and
+    /// anything addressed to http or https is cancelled here and handed to the system browser.
+    ///
+    /// Everything the app itself loads is a file:// address, which is left alone.
+    /// </summary>
+    private async void OnNavigating(object? sender, WebNavigatingEventArgs e)
+    {
+        if (!Uri.TryCreate(e.Url, UriKind.Absolute, out var uri)) return;
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return;
+
+        e.Cancel = true;
+        try
+        {
+            await Microsoft.Maui.ApplicationModel.Browser.Default.OpenAsync(
+                uri, Microsoft.Maui.ApplicationModel.BrowserLaunchMode.SystemPreferred);
+        }
+        catch (Exception)
+        {
+            // A phone with no browser able to take the link is not a reason to crash the app.
+            // The reader taps and nothing happens, which is where they already were.
+        }
     }
 
     /// <summary>

@@ -66,13 +66,18 @@
     if (doc) {
       h += '<div class="viz' + (st().prefs.stickyDiagram ? ' sticky' : '') + '"><div class="stage-frame" id="stage"></div><div id="player"></div></div>';
       doc.body.forEach(function (p) { h += '<p class="body">' + RR.rich(p) + '</p>'; });
-      if (doc.further) h += '<a class="further" href="' + esc(doc.further.url) + '" target="_blank" rel="noopener">Further reading: ' + esc(doc.further.label) + ' ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
+      // No target="_blank" on either of these. Android's web view does nothing at all with
+      // one unless the app opts into multiple windows and handles onCreateWindow: the tap
+      // registers, the link does not open, and nothing is logged. As ordinary links they
+      // report a navigation, which MainPage cancels and hands to the phone's browser - so
+      // they open outside the app, which is what _blank was asking for in the first place.
+      if (doc.further) h += '<a class="further" href="' + esc(doc.further.url) + '">Further reading: ' + esc(doc.further.label) + ' ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
 
       // The lesson's own page on the website, for reading it on a computer, printing it or
       // sending it on. The address is built from the slug rather than stored, so it cannot
       // point somewhere the lesson no longer is.
       if (doc.publishToWeb && doc.slug) {
-        h += '<a class="further web-page" href="' + esc((RR.config && RR.config.webBase ? RR.config.webBase : '') + '/lesson/' + doc.slug) + '" target="_blank" rel="noopener">Read the full page on approxee.eu ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
+        h += '<a class="further web-page" href="' + esc((RR.config && RR.config.webBase ? RR.config.webBase : '') + '/lesson/' + doc.slug) + '">Read the full page on approxee.eu ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
       }
     } else {
       // The lesson's own slug, not the card's id. On Today the id is "today-<vendor>" when the
