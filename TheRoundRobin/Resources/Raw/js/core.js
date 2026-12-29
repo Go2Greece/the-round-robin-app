@@ -263,6 +263,37 @@
       self.last = now;
       self.raf = window.requestAnimationFrame(self.step);
     };
+
+    // ---- stop talking to a closed phone --------------------------------------------------
+    // step() is the only thing that ever pauses the recording, and it runs on
+    // requestAnimationFrame, which the system stops firing the moment the view is hidden. So
+    // closing the phone froze the diagram and left the voice running, and coming back jumped
+    // the diagram to wherever the voice had got to, because the recording is the clock.
+    //
+    // Hidden means paused, and it stays paused: somebody who shut their phone did not ask to be
+    // talked at again when they open it. The button shows play, so one tap carries on.
+    function pauseForAbsence() {
+      if (self.dead || !self.playing) return;
+      self.playing = false;
+      if (self.audio && !self.audio.paused) { try { self.audio.pause(); } catch (x) { /* ignore */ } }
+      self.last = null;
+      self.paint();
+    }
+
+    this.onVisibility = function () { if (document.hidden) pauseForAbsence(); };
+    this.onAway = pauseForAbsence;
+
+    document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('pagehide', this.onAway);
+
+    // Losing the window to another window counts as away too - but only where this is the whole
+    // window. In the Admin's preview the app runs in an iframe, and clicking the editor beside it
+    // blurs that frame; pausing the preview every time the author touched the form would make the
+    // tool useless. On the phone there is no frame, so this applies.
+    this.framed = false;
+    try { this.framed = window.top !== window.self; } catch (x) { this.framed = true; }
+    if (!this.framed) window.addEventListener('blur', this.onAway);
+
     this.paint();
     this.raf = window.requestAnimationFrame(this.step);
   };
@@ -290,6 +321,13 @@
   RR.Player.prototype.destroy = function () {
     this.dead = true;
     if (this.raf) window.cancelAnimationFrame(this.raf);
+    // These outlive the view they belong to, so a lesson opened and closed all day would leave a
+    // listener per lesson, each holding a dead player.
+    if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
+    if (this.onAway) {
+      window.removeEventListener('pagehide', this.onAway);
+      if (!this.framed) window.removeEventListener('blur', this.onAway);
+    }
     // Stop the voice with the view, or it carries on talking over the next lesson.
     if (this.audio) { try { this.audio.pause(); this.audio.src = ''; } catch (x) { /* ignore */ } this.audio = null; }
   };
