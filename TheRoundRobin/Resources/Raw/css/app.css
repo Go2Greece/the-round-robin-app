@@ -17,7 +17,13 @@ body{font-family:var(--sans);color:var(--ink);-webkit-tap-highlight-color:transp
 button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 a{color:var(--body)}
 h1,h2,h3,p{margin:0}
-.app{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:#fff;overflow:hidden;position:relative;padding-top:env(safe-area-inset-top)}
+/* No safe-area padding here, and none on .nav. MainPage already pads the native page by the
+   status bar and the gesture bar, so the web view starts below the clock and ends above the
+   gesture line; reserving the same two strips again inside the page reserved them twice. The
+   second reservation is what left a white band between the content-source line, which is drawn
+   at the very top of the page, and the header below it - and a matching band under the tab bar.
+   One owner for that space: the native page. */
+.app{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:#fff;overflow:hidden;position:relative}
 .mono{font-family:var(--mono)}
 
 /* header */
@@ -48,7 +54,7 @@ h1,h2,h3,p{margin:0}
 .main{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:#f5f6fa}
 .main::-webkit-scrollbar{display:none}
 .main.col{display:flex;flex-direction:column}
-.nav{height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--hair);background:#fff}
+.nav{height:60px;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--hair);background:#fff}
 .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:11px;font-weight:500;position:relative}
 .nav button.on{color:var(--accent);font-weight:600}
 .nav button.on::before{content:"";position:absolute;top:-1px;left:50%;width:32px;height:2px;margin-left:-16px;background:var(--accent)}
