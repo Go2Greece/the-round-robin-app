@@ -280,9 +280,16 @@ h1,h2,h3,p{margin:0}
 .hours button.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* test build: where the content came from. A thin line at the very top: green = live from the API, grey = bundled sample. */
-.src{position:absolute;left:0;right:0;top:0;height:3px;z-index:5;background:#b9bfd6;pointer-events:none}
-.src.live{background:#1f7a4d}
+/* test build: where the content came from. A thin line at the very top: green = live from the
+   API, grey = bundled sample.
+
+   Called srcline and not src because .src is already the Profile row that reports the same
+   thing in words, and that row is a 44px list item. Two unrelated components under one name
+   meant the row's min-height beat this rule's height - min-height always does - and the thin
+   line was drawn 44px tall, as a green slab across the top of the phone that pushed the
+   lesson down and its links off the bottom of the screen. */
+.srcline{position:absolute;left:0;right:0;top:0;height:3px;z-index:5;background:#b9bfd6;pointer-events:none}
+.srcline.live{background:#1f7a4d}
 .src-note{margin-top:4px;font-size:13px;line-height:18px;color:var(--muted)}
 
 /* Template: sequence-ladder. Parties across the top, lifelines down, messages stepping down
