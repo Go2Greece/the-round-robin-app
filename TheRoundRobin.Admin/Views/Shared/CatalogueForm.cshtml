@@ -1,0 +1,93 @@
+@using TheRoundRobin.Admin.Controllers
+@model CatalogueForm
+@{
+    var c = (CatalogueChrome)ViewData["Chrome"]!;
+    var creating = Model.IsNew;
+    ViewData["Title"] = creating ? "Add " + c.Noun : "Edit " + Model.Name;
+}
+
+<div class="head">
+    <div>
+        <a class="back" asp-action="Index">&larr; Back to @c.Title.ToLowerInvariant()</a>
+        <h1>@(creating ? "Add " + c.Noun : "Edit " + c.Noun)</h1>
+        <p class="sub">@(creating ? c.Sub : Model.Name)</p>
+    </div>
+</div>
+
+<section class="panel form">
+    <form method="post"
+          asp-action="@(creating ? "Create" : "Edit")"
+          asp-route-id="@Model.Id">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly" class="bad" role="alert"></div>
+
+        <div class="field">
+            <label asp-for="Name"></label>
+            <input asp-for="Name" autocomplete="off" autofocus>
+            <span asp-validation-for="Name" class="bad small"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Slug"></label>
+            <input asp-for="Slug" autocomplete="off" spellcheck="false" class="mono">
+            <span class="help">Lower case, digits and single hyphens. A lesson refers to a @c.Noun by its slug, so it cannot change once lessons carry it.</span>
+            <span asp-validation-for="Slug" class="bad small"></span>
+        </div>
+
+        <div class="two">
+            <div class="field">
+                <label asp-for="SortOrder"></label>
+                <input asp-for="SortOrder" type="number" min="0" max="9999" step="1" class="mono short">
+                <span class="help">Lowest first.</span>
+                <span asp-validation-for="SortOrder" class="bad small"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Active"></label>
+                <label class="switch">
+                    <input asp-for="Active" type="checkbox" role="switch">
+                    <span class="track" aria-hidden="true"></span>
+                    <span class="state">@(Model.Active ? "Available when tagging a lesson" : "Not offered when tagging a lesson")</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="Description"></label>
+            <span class="help">What this @c.Noun is, for whoever is tagging a lesson with it.</span>
+            <textarea asp-for="Description" rows="6" class="tall"></textarea>
+            <span asp-validation-for="Description" class="bad small"></span>
+        </div>
+
+        @if (!creating)
+        {
+            <div class="readonly">
+                <div><span class="k">MongoDB id</span><span class="v mono small">@Model.Id</span></div>
+                <div><span class="k">Last updated</span><span class="v mono">@(Model.UpdatedAt is { } u ? u.ToString("d MMM yyyy HH:mm") + " UTC" : "—")</span></div>
+            </div>
+        }
+
+        <div class="form-actions">
+            <button type="submit" class="btn">@(creating ? "Create " + c.Noun : "Save changes")</button>
+            <a class="btn btn-quiet"
+               asp-action="@(creating ? "Index" : "Details")"
+               asp-route-id="@(creating ? null : Model.Id)">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var toggle = document.querySelector('.switch input[type=checkbox]');
+            var state = document.querySelector('.switch .state');
+            if (!toggle || !state) return;
+            toggle.addEventListener('change', function () {
+                state.textContent = toggle.checked
+                    ? 'Available when tagging a lesson'
+                    : 'Not offered when tagging a lesson';
+            });
+        })();
+    </script>
+}

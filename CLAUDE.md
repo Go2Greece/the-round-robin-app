@@ -224,6 +224,82 @@ without asking. Treat unresolved decisions as unresolved.
 - **Pricing in use (provisional).** EUR 9 a month including 3 vendors, EUR 2 per extra vendor, 3-day free trial,
   billed through Google Play. Sign-in is Google Sign-In only.
 
+## The platform: four products, one backend
+
+*Agreed with Graham on 29 December 2026. Only the catalogues are built; everything else here is
+a decision, not code.*
+
+The Round Robin is the first of four branded applications over one API, one database, one Admin,
+one MCP and one lesson production engine:
+
+| Product | Subject |
+|---|---|
+| The Round Robin | ADC and application delivery |
+| Application Security | OWASP, API security, application security generally |
+| The Daily WAF | vendor-specific WAF knowledge |
+| Study Guides | certification preparation, F5 first |
+
+- **A product is a tag on a lesson, not a tenant.** `Mongo:CollectionPrefix` is deliberately not
+  used to separate them. Four prefixes would mean four databases and a lesson could not be shared
+  between products, which is the one thing this design exists to allow.
+- **Products and roles are explicit targeting metadata.** A lesson carries `products` and `roles`,
+  both arrays of slugs, both optional. No `products` reads as The Round Robin; no `roles` reads as
+  every role. That is how every lesson written before this stays correct without being touched, and
+  it is the rule `rr_alerts` already uses, where an absent `allVendors` reads as global.
+- **Assignment is deliberate, never inferred.** Nothing derives a product or a role from a lesson's
+  text, vendor or template. An ADC lesson that mentions a WAF is not a Daily WAF lesson.
+- **No inheritance and no content variations.** Where a subject needs different treatment for an
+  engineer, an architect, a CISO or a project manager, that is a separate lesson carrying that role.
+  There is no base lesson, no override, no generated variant. A role decides who is shown a lesson,
+  never what it says.
+- **Both catalogues are data.** `rr_products` and `rr_roles` are collections, edited in the Admin
+  like vendors. Four of each today; a fifth is a row, not a deployment. Slugs are checked in the
+  controller against the catalogue, as an alert's vendor slug already is, because the catalogue is
+  not posted with the form.
+- **Targeting stays on the server.** `products` and `roles` are not added to `PublicInsightFields`.
+  The API decides what an app is sent; the app is never told why. The mobile projection remains an
+  allow-list.
+- **An app names its own product, and silence means The Round Robin.** A request carrying no product
+  behaves exactly as today, so every installed copy keeps working and the change can ship before any
+  second app exists.
+- **Four apps, one codebase.** One MAUI project, four build configurations, four package
+  identifiers, differing by a product key in `RR.config` and a theme stylesheet. Separate projects
+  would fork `Resources/Raw` and leave four copies of the player to maintain.
+- **Templates are product-agnostic and unchanged.** `rr_templates`, the `$lookup`, the renderers,
+  the schema and the rule engine know nothing of products or roles and need not.
+
+### Study Guides is a sibling, not a fourth skin
+
+A customer picks a vendor and then a certification, so the hierarchy is vendor, certification level,
+certification or exam, blueprint version, blueprint section, blueprint objective, lessons. It shares
+the templates, the Admin, the MCP and the production engine, and not the daily-feed app. It is not
+being built yet. It is recorded now so the other three do not introduce constraints that block it:
+
+- **The blueprint mapping is its own collection, never fields on a lesson.** The relationship is
+  many-to-many both ways: an objective needs several lessons, and a lesson serves objectives in more
+  than one exam, since 301A and 302 overlap heavily. `exam` and `objective` as fields on
+  `rr_insights` would silently declare one lesson, one objective, and undoing that later is a
+  migration. `rr_insights` keeps the shape all four products share.
+- **Blueprint version is an axis, not a label.** When a blueprint is reissued the lessons do not
+  change, their mapping does. A join keyed on an objective within a blueprint version can be
+  re-mapped with the old version left intact for anyone mid-study.
+- **`publishDate` stays optional and `today` stays The Round Robin's rule.** A Study Guides lesson
+  is not dated, it sits in a syllabus. Nothing in the Admin, the MCP or the workflow may start
+  requiring a publication date, and `/api/insights/today` stays a Round Robin endpoint rather than
+  becoming the general way to fetch a lesson.
+- **Progress tracking follows `rr_user_alerts`.** One document per user per objective, each state
+  its own nullable timestamp, unique index on the pair. It needs subscriber accounts, which do not
+  exist.
+- **Certification level is per-vendor vocabulary** - Administrator, Specialist, Expert for F5,
+  Associate and Expert elsewhere - so it is data in a collection, never an enum in C#.
+
+### Still open
+
+Whether a reader's chosen roles filter their feed, and where that preference lives: the user
+document is the obvious place, but no subscriber accounts exist, so nothing can enforce it. Whether
+`rr_vendors` gains a `products` array, which it must, because Microsoft Azure belongs to Study
+Guides' vendor list and not to this one's. The whole of the Study Guides data model.
+
 ## The editorial workflow
 
 ```

@@ -54,6 +54,8 @@ builder.Services.AddHttpClient(AdminApiOptions.WriteClient, c => UseApi(c, apiOp
 
 builder.Services.AddScoped<AdminApiClient>();
 builder.Services.AddScoped<VendorApiClient>();
+builder.Services.AddScoped<ProductApiClient>();
+builder.Services.AddScoped<RoleApiClient>();
 builder.Services.AddScoped<LegalDocumentApiClient>();
 builder.Services.AddScoped<SettingsApiClient>();
 builder.Services.AddScoped<TemplateAdminApiClient>();

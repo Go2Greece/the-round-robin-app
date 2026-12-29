@@ -15,6 +15,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<MongoConnection>();
 builder.Services.AddSingleton<IContentStore, MongoContentStore>();
 builder.Services.AddSingleton<IVendorAdminStore, MongoVendorAdminStore>();
+
+// The two targeting catalogues. One implementation, registered twice against its own marker
+// interface, so each is given its own collection without the store being written out twice.
+builder.Services.AddSingleton<IProductCatalogueStore, MongoProductCatalogueStore>();
+builder.Services.AddSingleton<IRoleCatalogueStore, MongoRoleCatalogueStore>();
 builder.Services.AddSingleton<ILegalDocumentStore, MongoLegalDocumentStore>();
 builder.Services.AddSingleton<IAlertAdminStore, MongoAlertAdminStore>();
 builder.Services.AddSingleton<IInsightAdminStore, MongoInsightAdminStore>();
@@ -119,6 +124,11 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<IVendorAdminStore>()
+        .EnsureIndexesAsync(CancellationToken.None);
+
+    await scope.ServiceProvider.GetRequiredService<IProductCatalogueStore>()
+        .EnsureIndexesAsync(CancellationToken.None);
+    await scope.ServiceProvider.GetRequiredService<IRoleCatalogueStore>()
         .EnsureIndexesAsync(CancellationToken.None);
     await scope.ServiceProvider.GetRequiredService<IAlertAdminStore>()
         .EnsureIndexesAsync(CancellationToken.None);
