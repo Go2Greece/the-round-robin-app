@@ -32,6 +32,10 @@
     bell: svg(22, 1.7, '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"></path><path d="M10 20a2.2 2.2 0 0 0 4 0"></path>'),
     bellOn: svg(22, 1.7, '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" fill="currentColor"></path><path d="M10 20a2.2 2.2 0 0 0 4 0"></path>'),
     back: svg(22, 1.8, '<path d="M14.5 5.5 8 12l6.5 6.5"></path>'),
+    // Four corners pointing out, and the same four pointing in. The diagram fills the screen
+    // and comes back again; nothing else about the lesson changes.
+    expand: svg(19, 1.9, '<path d="M4 9.5V4h5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5"></path>'),
+    shrink: svg(19, 1.9, '<path d="M9.5 4v5.5H4M20 9.5h-5.5V4M14.5 20v-5.5H20M4 14.5h5.5V20"></path>'),
     chevron: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a93b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 5l7 7-7 7"></path></svg>',
     ext: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b7391" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M9 5h10v10M19 5 6 18"></path></svg>',
     bookmark: function (on, size) {

@@ -64,7 +64,12 @@
       '<div class="insight-head"><h1' + (long ? ' class="long"' : '') + '>' + esc(meta.title) + '</h1>' +
       '<button class="bm' + (saved ? ' on' : '') + '" aria-label="Save this insight" aria-pressed="' + saved + '" data-act="bookmark" data-id="' + id + '">' + I.bookmark(saved, 22) + '</button></div>';
     if (doc) {
-      h += '<div class="viz' + (st().prefs.stickyDiagram ? ' sticky' : '') + '"><div class="stage-frame" id="stage"></div><div id="player"></div></div>';
+      // The control lives inside .viz, which is the element that goes full screen, so it
+      // travels with the diagram instead of being left behind on the page underneath.
+      h += '<div class="viz' + (st().prefs.stickyDiagram ? ' sticky' : '') + '">' +
+        '<div class="stage-frame" id="stage"></div>' +
+        '<button class="fs-btn" id="fs-toggle" type="button" aria-label="Full screen">' + I.expand + '</button>' +
+        '<div id="player"></div></div>';
       doc.body.forEach(function (p) { h += '<p class="body">' + RR.rich(p) + '</p>'; });
       // No target="_blank" on either of these. Android's web view does nothing at all with
       // one unless the app opts into multiple windows and handles onCreateWindow: the tap
@@ -125,7 +130,87 @@
         } : null
       });
       root.querySelector('#player').appendChild(player.el);
-      return function () { player.destroy(); tpl.destroy(); };
+
+      /* ---- full screen ---------------------------------------------------------------
+         The diagram is not re-mounted and the player is not rebuilt: .viz is the element
+         that goes full screen, and the stage and controls are already inside it. So the
+         animation keeps running, the recording keeps playing and the position is kept.
+
+         Size is found by measuring rather than by arithmetic. Every template draws on a
+         fixed canvas and scales it to the width of its frame, so this sets the frame to
+         the full width, lets the template lay out, and if the result is taller than the
+         screen scales the width down by exactly the overshoot and lets it lay out again.
+         Two passes, and it is right for any canvas without this code knowing its shape -
+         which also means a template added to the database later needs nothing here.
+
+         Width runs out first on a phone or a tablet held upright; height runs out first
+         on anything short and wide, a phone turned sideways included. Whichever it is,
+         the whole canvas is on screen and the rest is margin. Nothing scrolls and nothing
+         is cropped. */
+      var viz = root.querySelector('.viz');
+      var btn = root.querySelector('#fs-toggle');
+      var playerEl = root.querySelector('#player');
+      var sizing = false;
+      // The width the diagram has on the page, measured before anything moves. Full screen
+      // reuses it rather than working one out.
+      var naturalWidth = frame.offsetWidth;
+
+      function fitFullScreen() {
+        // The template re-fits on a window resize, and this fires one; the guard stops that
+        // arriving back here as a fresh request while a fit is still in progress.
+        if (sizing) return;
+        sizing = true;
+
+        // The diagram is NOT enlarged. It keeps the width it already has on the page, which is
+        // a size that is known to work on this screen because it is the one being used on it.
+        // Full screen is for clearing the words away, not for stretching the picture: scaling
+        // it up would buy a few per cent on a phone, because the canvas is nearly square and
+        // the screen is not, and would risk a different answer on every device.
+        //
+        // The one exception is a screen too SHORT to show it whole - a phone turned sideways is
+        // about 390 tall and the diagram about 398 - where it is scaled down by exactly the
+        // overshoot. Shrinking to fit, never growing to fill.
+        var pad = 4;
+        var availH = Math.max(80, window.innerHeight - pad * 2 - playerEl.offsetHeight);
+
+        frame.style.width = Math.floor(naturalWidth) + 'px';
+        window.dispatchEvent(new Event('resize'));
+
+        var tall = frame.offsetHeight;
+        if (tall > availH && tall > 0) {
+          frame.style.width = Math.max(80, Math.floor(naturalWidth * availH / tall)) + 'px';
+          window.dispatchEvent(new Event('resize'));
+        }
+        playerEl.style.width = frame.style.width;
+        sizing = false;
+      }
+
+      function setFull(on) {
+        if (on) { viz.classList.add('fs'); } else { viz.classList.remove('fs'); }
+        btn.innerHTML = on ? I.shrink : I.expand;
+        btn.setAttribute('aria-label', on ? 'Close full screen' : 'Full screen');
+        if (on) {
+          fitFullScreen();
+        } else {
+          frame.style.width = '';
+          playerEl.style.width = '';
+          window.dispatchEvent(new Event('resize'));
+        }
+      }
+
+      function onToggle() { setFull(!viz.classList.contains('fs')); }
+      function onResize() { if (viz.classList.contains('fs')) fitFullScreen(); }
+      function onKey(e) { if (e.key === 'Escape' && viz.classList.contains('fs')) setFull(false); }
+
+      btn.addEventListener('click', onToggle);
+      window.addEventListener('resize', onResize);
+      document.addEventListener('keydown', onKey);
+
+      return function () {
+        window.removeEventListener('resize', onResize);
+        document.removeEventListener('keydown', onKey);
+        player.destroy(); tpl.destroy();
+      };
     };
   }
 

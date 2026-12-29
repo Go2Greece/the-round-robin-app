@@ -113,7 +113,12 @@ h1,h2,h3,p{margin:0}
 .insight-head h1.long{font-size:22px;line-height:28px}
 .insight-head .bm{margin:-6px -12px 0 0;color:var(--ink)}
 .insight-head .bm.on{color:var(--accent)}
-.stage-frame{margin-top:8px;border:1px solid #cdd3e8;border-radius:8px;overflow:hidden;position:relative;background:#fff;box-shadow:0 1px 4px rgba(20,25,60,.07)}
+/* The outline is a shadow rather than a border on purpose. The frame is border-box, so a real
+   1px border eats 2px of the content box - and a template sets this element's height to its
+   canvas height exactly, which then no longer fits inside it. The bottom two pixels of every
+   diagram were being clipped, at every size, inline as well as full screen. A shadow is drawn
+   outside the box and costs it nothing. */
+.stage-frame{margin-top:8px;border:0;border-radius:8px;overflow:hidden;position:relative;background:#fff;box-shadow:0 0 0 1px #cdd3e8,0 1px 4px rgba(20,25,60,.07)}
 /* Sticky used to bleed to the edges with margin:8px -16px 0 against padding:0 16px.
    That is the only asymmetric geometry in this stylesheet, and the one way the diagram
    frame could end up wider than the column holding it - which is what puts the boxes
@@ -393,3 +398,14 @@ h1,h2,h3,p{margin:0}
 .st-axislab { position: absolute; width: 28px; text-align: center; font-size: 7px; color: #6b7488; }
 
 .st-cap { position: absolute; left: 16px; right: 16px; top: 342px; font-size: 10px; line-height: 1.35; color: #252959; transition: opacity .3s; }
+
+/* ---- full screen diagram ------------------------------------------------------------------
+   .viz is what goes full screen, with the stage and the player already inside it, so the
+   animation and the recording carry on untouched. Fixed and clipped: the canvas is scaled to
+   fit both dimensions before it is shown, so there is nothing to scroll to and nothing to crop. */
+.viz{position:relative}
+.fs-btn{position:absolute;right:6px;top:14px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #cdd3e8;border-radius:8px;background:rgba(255,255,255,.92);color:#6b7391;padding:0;z-index:4}
+.viz.fs{position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;margin:0;padding:4px;background:#f5f6fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow:hidden;box-sizing:border-box}
+.viz.fs .stage-frame{margin-top:0;flex:none}
+.viz.fs #player{flex:none}
+.viz.fs .fs-btn{right:10px;top:10px}
