@@ -41,17 +41,22 @@ jobs:
 
       # wrangler builds the container image with Docker and pushes it to Cloudflare's registry
       # (/containers/guides/image-management/), so this needs the Docker that ubuntu-latest has.
+      # wrangler, installed and then run, rather than cloudflare/wrangler-action.
+      #
+      # The action fetches wrangler with npx, and npx refuses to install a package it has not
+      # got when nothing can answer its prompt: "npx canceled due to missing packages and no YES
+      # option". wrangler then never exists, and what reaches the log is a fallback complaining
+      # that CLOUDFLARE_API_TOKEN is not set - which it is, and which the runner masks as *** two
+      # lines above. Every deploy this repository ever ran died there, on all four Workers, and
+      # the message sent us after the wrong thing. Setting npm_config_yes did not reach npx
+      # either. Installing it as its own step takes npx's fetching out of the deployment.
+      - name: Install wrangler
+        working-directory: deploy/rr-admin
+        run: npm install --no-save --no-fund --no-audit wrangler@4.177.0
+
       - name: Deploy
-        uses: cloudflare/wrangler-action@v4
-        # The action fetches wrangler with npx, and npx refuses to install a package it has not
-        # got when nothing can answer the prompt: "npx canceled due to missing packages and no
-        # YES option". wrangler then never exists, and the error that reaches the log is its
-        # fallback complaining about CLOUDFLARE_API_TOKEN - which is set, and masked as *** in
-        # the runner's own log two lines above. Every deploy this repository has ever run failed
-        # here, on all four Workers, and the message sent us after the wrong thing.
+        working-directory: deploy/rr-admin
         env:
-          npm_config_yes: 'true'
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: deploy/rr-admin
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: ./node_modules/.bin/wrangler deploy
