@@ -103,7 +103,12 @@ h1,h2,h3,p{margin:0}
 .insight-head .bm{margin:-6px -12px 0 0;color:var(--ink)}
 .insight-head .bm.on{color:var(--accent)}
 .stage-frame{margin-top:8px;border:1px solid var(--hair);border-radius:8px;overflow:hidden;position:relative;background:#fff}
-.viz.sticky{position:sticky;top:0;z-index:3;background:#fff;margin:8px -16px 0;padding:0 16px;border-bottom:1px solid var(--hair)}
+/* Sticky used to bleed to the edges with margin:8px -16px 0 against padding:0 16px.
+   That is the only asymmetric geometry in this stylesheet, and the one way the diagram
+   frame could end up wider than the column holding it - which is what puts the boxes
+   against the right border with a gap still down the left. It pins just as well without
+   the bleed, so the bleed goes. */
+.viz.sticky{position:sticky;top:0;z-index:3;background:#fff;margin:8px 0 0;padding:0;border-bottom:1px solid var(--hair)}
 .viz.sticky .stage-frame{margin-top:0}
 /* The diagram frame is never wider than what holds it. Without this a container that
    overflows its parent - the sticky diagram's negative margins are one way to get there -

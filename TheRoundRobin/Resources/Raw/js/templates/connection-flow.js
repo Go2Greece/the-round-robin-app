@@ -69,6 +69,20 @@
       fit();
       window.addEventListener('resize', fit);
 
+      /* The frame can change width without the window changing size at all: a tab being
+         shown, a sticky diagram pinning, a scrollbar appearing, a late font. When that
+         happened the scale stayed as it was, so the stage was drawn too wide and the
+         frame's overflow:hidden cut the right-hand padding off - the boxes ended up
+         against the right border with a gap still showing down the left. Watch the frame
+         rather than the window. Width only, because fit() sets the height and observing
+         that would have it answer its own change. */
+      if (window.ResizeObserver) {
+        var lastW = frame.clientWidth;
+        new ResizeObserver(function () {
+          if (frame.clientWidth !== lastW) { lastW = frame.clientWidth; fit(); }
+        }).observe(frame);
+      }
+
       var index = {};
       c.clients.forEach(function (cl, i) { index[cl.id] = i; });
       var showCaptions = true;
