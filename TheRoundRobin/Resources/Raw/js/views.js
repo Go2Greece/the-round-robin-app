@@ -67,6 +67,9 @@
       // The control lives inside .viz, which is the element that goes full screen, so it
       // travels with the diagram instead of being left behind on the page underneath.
       h += '<div class="viz' + (st().prefs.stickyDiagram ? ' sticky' : '') + '">' +
+        '<div class="fs-head"><div class="fs-kicker">' + esc(doc.vendor) +
+          (doc.product ? ' \u00b7 ' + esc(doc.product) : '') + '</div>' +
+          '<div class="fs-title">' + esc(doc.title) + '</div></div>' +
         '<div class="stage-frame" id="stage"></div>' +
         '<button class="fs-btn" id="fs-toggle" type="button" aria-label="Full screen">' + I.expand + '</button>' +
         '<div id="player"></div></div>';
@@ -153,7 +156,7 @@
       var sizing = false;
       // The width the diagram has on the page, measured before anything moves. Full screen
       // reuses it rather than working one out.
-      var naturalWidth = frame.offsetWidth;
+      var headEl = root.querySelector('.fs-head');
 
       function fitFullScreen() {
         // The template re-fits on a window resize, and this fires one; the guard stops that
@@ -161,27 +164,34 @@
         if (sizing) return;
         sizing = true;
 
-        // The diagram is NOT enlarged. It keeps the width it already has on the page, which is
-        // a size that is known to work on this screen because it is the one being used on it.
-        // Full screen is for clearing the words away, not for stretching the picture: scaling
-        // it up would buy a few per cent on a phone, because the canvas is nearly square and
-        // the screen is not, and would risk a different answer on every device.
+        // Size is measured, not calculated. The frame is given the width the screen allows,
+        // the template lays itself out at that width, and if what comes back is taller than
+        // the room left between the heading and the player it is scaled down by exactly the
+        // overshoot and laid out again. Two passes, and it is right for any canvas without
+        // this code knowing its shape - so a template added to the database later needs
+        // nothing here.
         //
-        // The one exception is a screen too SHORT to show it whole - a phone turned sideways is
-        // about 390 tall and the diagram about 398 - where it is scaled down by exactly the
-        // overshoot. Shrinking to fit, never growing to fill.
-        var pad = 4;
-        var availH = Math.max(80, window.innerHeight - pad * 2 - playerEl.offsetHeight);
+        // Width runs out first on a phone or a tablet held upright; height runs out first on
+        // anything short and wide, a phone turned sideways included. Either way the whole
+        // canvas is on screen and the rest is margin: nothing scrolls, nothing is cropped.
+        // On a short screen - a phone turned sideways is about 390 tall - the heading costs
+        // more than it is worth: it takes a sixth of the height and the diagram shrinks to
+        // pay for it. Below that the heading goes and the picture gets the room. The lesson
+        // is one tap away underneath either way.
+        if (window.innerHeight < 520) { viz.classList.add('fs-short'); }
+        else { viz.classList.remove('fs-short'); }
 
-        frame.style.width = Math.floor(naturalWidth) + 'px';
+        var availW = Math.max(80, window.innerWidth);
+        var availH = Math.max(80, window.innerHeight - headEl.offsetHeight - playerEl.offsetHeight - 8);
+
+        frame.style.width = Math.floor(availW) + 'px';
         window.dispatchEvent(new Event('resize'));
 
         var tall = frame.offsetHeight;
         if (tall > availH && tall > 0) {
-          frame.style.width = Math.max(80, Math.floor(naturalWidth * availH / tall)) + 'px';
+          frame.style.width = Math.max(80, Math.floor(availW * availH / tall)) + 'px';
           window.dispatchEvent(new Event('resize'));
         }
-        playerEl.style.width = frame.style.width;
         sizing = false;
       }
 
@@ -193,7 +203,6 @@
           fitFullScreen();
         } else {
           frame.style.width = '';
-          playerEl.style.width = '';
           window.dispatchEvent(new Event('resize'));
         }
       }

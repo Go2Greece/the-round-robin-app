@@ -405,7 +405,19 @@ h1,h2,h3,p{margin:0}
    fit both dimensions before it is shown, so there is nothing to scroll to and nothing to crop. */
 .viz{position:relative}
 .fs-btn{position:absolute;right:6px;top:14px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #cdd3e8;border-radius:8px;background:rgba(255,255,255,.92);color:#6b7391;padding:0;z-index:4}
-.viz.fs{position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;margin:0;padding:4px;background:#f5f6fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow:hidden;box-sizing:border-box}
-.viz.fs .stage-frame{margin-top:0;flex:none}
-.viz.fs #player{flex:none}
-.viz.fs .fs-btn{right:10px;top:10px}
+/* Full screen is three bands: which lesson this is, the diagram, and the controls. The
+   heading exists because the first version simply blanked the screen, which left a diagram
+   with nothing saying what it belonged to; and the player sits on the bottom edge rather
+   than floating under the picture, where it looked unfinished. The diagram takes what is
+   left, centred. On a tall phone there is space to spare above and below it - a nearly
+   square picture on a long screen - and that space reads as margin rather than as nothing. */
+.viz.fs{position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;margin:0;padding:0;background:#f5f6fa;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;box-sizing:border-box}
+.viz.fs .stage-frame{margin:0;flex:none;border-radius:0;box-shadow:0 0 0 1px #e3e6f2}
+.viz.fs #player{flex:none;width:100%;box-sizing:border-box;margin:0;padding:4px 10px;border-top:1px solid var(--hair);background:#fff;border-radius:0}
+.viz.fs .fs-btn{right:10px;top:12px;background:#fff}
+/* The heading belongs to full screen alone; on the page the lesson has its own title. */
+.fs-head{display:none}
+.viz.fs .fs-head{display:block;width:100%;box-sizing:border-box;padding:14px 54px 8px 16px;flex:none}
+.fs-kicker{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.fs-title{font-size:17px;font-weight:700;line-height:1.25;color:var(--ink);margin-top:3px}
+.viz.fs.fs-short .fs-head{display:none}
