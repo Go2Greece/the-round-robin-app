@@ -78,6 +78,13 @@
       date: shortDate(new Date(x.publishDate)), durationLabel: x.durationLabel || (x.durationSeconds + ' sec'),
       title: x.title, template: x.template, content: x.content, body: x.body || [], further: x.further || null,
 
+      // The lesson's own page on the website, and the slug that addresses it. views.js draws
+      // that link only when BOTH are present, and this rebuild kept neither: the slug went in
+      // as _id and nowhere else, and publishToWeb was simply absent. So ticking the box in the
+      // Admin stored the flag, the API sent it, and the app silently dropped it - the second
+      // field lost to this list after narration, and the same fault exactly.
+      slug: x.slug, publishToWeb: x.publishToWeb === true,
+
       // The recording, and the pairs that tie it to the diagram. This list is what the app
       // keeps of a lesson, so a field left out of it does not exist as far as the app is
       // concerned - however faithfully the API sends it. narration was missing, so a lesson

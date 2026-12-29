@@ -181,7 +181,12 @@ export class WebContainer extends DurableObject<Env> {
 }
 
 const CONTAINER_ENV = [
-
+  // Where the website reads lessons from. Without it LessonController falls back to
+  // http://localhost:5080/, which is nothing at all inside a container, so every
+  // /lesson/{slug} answered 502 while the rest of the site served fine. It is a public
+  // address rather than a secret, so it is a var in wrangler.jsonc and not a dashboard
+  // secret: the deployment carries its own configuration and there is no step to forget.
+  "Api__BaseAddress",
 ] as const;
 
 export default {

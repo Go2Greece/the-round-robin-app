@@ -21,6 +21,10 @@
   // not appear. With it, every deployment restarts the container exactly once.
   "version_metadata": { "binding": "CF_VERSION" },
 
+  // Read by TheRoundRobin.Web as Api:BaseAddress. The trailing slash matters: HttpClient
+  // combines it with a relative address.
+  "vars": { "Api__BaseAddress": "https://rr-api.graham-mattingley.workers.dev/" },
+
   "containers": [
     {
       "class_name": "WebContainer",
