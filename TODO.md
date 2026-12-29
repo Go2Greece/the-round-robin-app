@@ -459,3 +459,14 @@ work on a phone.
   a mark on a keypress.
 - **Nothing records or uploads audio yet.** `/tmp/claude-0/s/630917284635/scratchpad/talk-over-me.mp4`
   is the silent prompter to talk over; it is a scratch file and will not survive.
+
+## monitor-state: the schema does not require what the renderer needs (29 December 2026)
+
+A member's DOWN period comes from an explicit `down: [{from, to}]` array. The renderer does
+not derive it from the probes, and the schema does not require it, so content with a member
+that misses every probe validates cleanly and then animates as permanently UP. That is the
+quiet kind of wrong: nothing fails, the diagram is just silently a lie.
+
+Either the renderer should derive the state from the probes and the timeout, which is what a
+reader would expect from a template whose whole subject is the timeout, or the schema should
+require `down` and a rule should check it agrees with the probes. Needs Graham's call on which.

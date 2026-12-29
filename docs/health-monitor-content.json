@@ -1,29 +1,253 @@
 {
   "duration": 80,
   "timeout": 16,
-  "monitor": { "name": "BIG-IP", "note": "LTM · http monitor · interval 5s · timeout 16s" },
+  "monitor": {
+    "name": "BIG-IP",
+    "note": "LTM · http monitor · interval 5s · timeout 16s"
+  },
   "members": [
-    { "id": "m1", "name": "Member 1", "address": "10.1.20.11:80",
-      "probes": [ {"at":3,"ok":true},{"at":8,"ok":true},{"at":13,"ok":true},{"at":18,"ok":true},
-                  {"at":23,"ok":true},{"at":28,"ok":true},{"at":33,"ok":true},{"at":38,"ok":true},
-                  {"at":43,"ok":true},{"at":48,"ok":true},{"at":53,"ok":true},{"at":58,"ok":true},
-                  {"at":63,"ok":true},{"at":68,"ok":true},{"at":73,"ok":true},{"at":78,"ok":true} ] },
-    { "id": "m2", "name": "Member 2", "address": "10.1.20.12:80",
-      "probes": [ {"at":3,"ok":true},{"at":8,"ok":true},{"at":13,"ok":true},{"at":18,"ok":true},
-                  {"at":23,"ok":true},{"at":28,"ok":true},{"at":33,"ok":true},{"at":38,"ok":false},
-                  {"at":43,"ok":false},{"at":48,"ok":false},{"at":53,"ok":false},{"at":58,"ok":false},
-                  {"at":63,"ok":true},{"at":68,"ok":true},{"at":73,"ok":true},{"at":78,"ok":true} ] },
-    { "id": "m3", "name": "Member 3", "address": "10.1.20.13:80",
-      "probes": [ {"at":5,"ok":true},{"at":10,"ok":true},{"at":15,"ok":true},{"at":20,"ok":true},
-                  {"at":25,"ok":true},{"at":30,"ok":true},{"at":35,"ok":true},{"at":40,"ok":true},
-                  {"at":45,"ok":true},{"at":50,"ok":true},{"at":55,"ok":true},{"at":60,"ok":true},
-                  {"at":65,"ok":true},{"at":70,"ok":true},{"at":75,"ok":true},{"at":79,"ok":true} ] }
+    {
+      "id": "m1",
+      "name": "Member 1",
+      "address": "10.1.20.11:80",
+      "probes": [
+        {
+          "at": 3,
+          "ok": true
+        },
+        {
+          "at": 8,
+          "ok": true
+        },
+        {
+          "at": 13,
+          "ok": true
+        },
+        {
+          "at": 18,
+          "ok": true
+        },
+        {
+          "at": 23,
+          "ok": true
+        },
+        {
+          "at": 28,
+          "ok": true
+        },
+        {
+          "at": 33,
+          "ok": true
+        },
+        {
+          "at": 38,
+          "ok": true
+        },
+        {
+          "at": 43,
+          "ok": true
+        },
+        {
+          "at": 48,
+          "ok": true
+        },
+        {
+          "at": 53,
+          "ok": true
+        },
+        {
+          "at": 58,
+          "ok": true
+        },
+        {
+          "at": 63,
+          "ok": true
+        },
+        {
+          "at": 68,
+          "ok": true
+        },
+        {
+          "at": 73,
+          "ok": true
+        },
+        {
+          "at": 78,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "m2",
+      "name": "Member 2",
+      "address": "10.1.20.12:80",
+      "probes": [
+        {
+          "at": 3,
+          "ok": true
+        },
+        {
+          "at": 8,
+          "ok": true
+        },
+        {
+          "at": 13,
+          "ok": true
+        },
+        {
+          "at": 18,
+          "ok": true
+        },
+        {
+          "at": 23,
+          "ok": true
+        },
+        {
+          "at": 28,
+          "ok": true
+        },
+        {
+          "at": 33,
+          "ok": true
+        },
+        {
+          "at": 38,
+          "ok": false
+        },
+        {
+          "at": 43,
+          "ok": false
+        },
+        {
+          "at": 48,
+          "ok": false
+        },
+        {
+          "at": 53,
+          "ok": false
+        },
+        {
+          "at": 58,
+          "ok": false
+        },
+        {
+          "at": 63,
+          "ok": true
+        },
+        {
+          "at": 68,
+          "ok": true
+        },
+        {
+          "at": 73,
+          "ok": true
+        },
+        {
+          "at": 78,
+          "ok": true
+        }
+      ],
+      "down": [
+        {
+          "from": 49,
+          "to": 63
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "name": "Member 3",
+      "address": "10.1.20.13:80",
+      "probes": [
+        {
+          "at": 5,
+          "ok": true
+        },
+        {
+          "at": 10,
+          "ok": true
+        },
+        {
+          "at": 15,
+          "ok": true
+        },
+        {
+          "at": 20,
+          "ok": true
+        },
+        {
+          "at": 25,
+          "ok": true
+        },
+        {
+          "at": 30,
+          "ok": true
+        },
+        {
+          "at": 35,
+          "ok": true
+        },
+        {
+          "at": 40,
+          "ok": true
+        },
+        {
+          "at": 45,
+          "ok": true
+        },
+        {
+          "at": 50,
+          "ok": true
+        },
+        {
+          "at": 55,
+          "ok": true
+        },
+        {
+          "at": 60,
+          "ok": true
+        },
+        {
+          "at": 65,
+          "ok": true
+        },
+        {
+          "at": 70,
+          "ok": true
+        },
+        {
+          "at": 75,
+          "ok": true
+        },
+        {
+          "at": 79,
+          "ok": true
+        }
+      ]
+    }
   ],
-  "parts": [0, 33, 49, 63],
+  "parts": [
+    0,
+    33,
+    49,
+    63
+  ],
   "captions": [
-    { "at": 0,  "text": "A health monitor is the only thing that decides whether a pool member is up. It probes every 5 seconds and waits up to 16 for an answer." },
-    { "at": 33, "text": "Member 2 misses its first probe. Nothing changes yet: one missed probe is not a failure, and the timeout has not expired." },
-    { "at": 49, "text": "Sixteen seconds since its last reply. The timeout expires and the member is marked down." },
-    { "at": 63, "text": "No new connections go to it. The monitor keeps probing, and the member comes back as soon as it answers." }
+    {
+      "at": 0,
+      "text": "A health monitor is the only thing that decides whether a pool member is up. It probes every 5 seconds and waits up to 16 for an answer."
+    },
+    {
+      "at": 33,
+      "text": "Member 2 misses its first probe. Nothing changes yet: one missed probe is not a failure, and the timeout has not expired."
+    },
+    {
+      "at": 49,
+      "text": "Sixteen seconds since its last reply. The timeout expires and the member is marked down."
+    },
+    {
+      "at": 63,
+      "text": "No new connections go to it. The monitor keeps probing, and the member comes back as soon as it answers."
+    }
   ]
 }
