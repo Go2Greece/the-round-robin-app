@@ -75,7 +75,11 @@
         h += '<a class="further web-page" href="' + esc((RR.config && RR.config.webBase ? RR.config.webBase : '') + '/lesson/' + doc.slug) + '" target="_blank" rel="noopener">Read the full page on approxee.eu ' + I.ext.replace('width="15" height="15"', 'width="13" height="13"') + '</a>';
       }
     } else {
-      h += lessonNote(id) ||
+      // The lesson's own slug, not the card's id. On Today the id is "today-<vendor>" when the
+      // lesson has not arrived, so asking for a note under that key found nothing, fell through,
+      // and printed the sample-build placeholder over a real failure - saying the content is not
+      // in this build when it is published and the fetch simply did not get it.
+      h += lessonNote(meta.insightId || id) ||
         '<div class="placeholder">Sample content for this insight is not included in the test build. Open Understanding OneConnect on the F5 tab, or virtual server precedence in History, to see the two finished templates.</div>';
     }
     return h + '</div>';
