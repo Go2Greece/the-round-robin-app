@@ -9,7 +9,7 @@
   /* 10.0.2.2 is the Android emulator's route to the PC it runs on, where the API listens on port 5080.
      For a real phone or for Cloudflare, this one address is what changes. */
   RR.config = {
-    apiBase: 'http://10.0.2.2:5080',
+    apiBase: 'https://rr-api.graham-mattingley.workers.dev',
     timeoutMs: 8000,
 
     // Where a lesson's own page lives on the website. Only the base is configured: the rest of
@@ -71,7 +71,15 @@
     return {
       _id: x.slug, vendorId: x.vendor, vendor: x.vendorLabel || x.vendor, product: x.product,
       date: shortDate(new Date(x.publishDate)), durationLabel: x.durationLabel || (x.durationSeconds + ' sec'),
-      title: x.title, template: x.template, content: x.content, body: x.body || [], further: x.further || null
+      title: x.title, template: x.template, content: x.content, body: x.body || [], further: x.further || null,
+
+      // The recording, and the pairs that tie it to the diagram. This list is what the app
+      // keeps of a lesson, so a field left out of it does not exist as far as the app is
+      // concerned - however faithfully the API sends it. narration was missing, so a lesson
+      // with a voice arrived complete and was rebuilt without one: the player was handed null,
+      // never made an audio element, and never asked for the file. Nothing failed and nothing
+      // was logged. It was silent in both senses.
+      narration: x.narration || null
     };
   }
 
