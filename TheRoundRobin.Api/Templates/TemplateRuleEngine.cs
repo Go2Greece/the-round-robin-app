@@ -41,6 +41,28 @@ public static class TemplateRuleEngine
         return items;
     }
 
+    /// <summary>
+    /// Turns a walked array into its elements, so a path that names the array itself works.
+    ///
+    /// <para>
+    /// "parts" points at the array, not at the numbers in it, so an ascending rule written
+    /// that way compared one value - the array - which is not a number, and therefore compared
+    /// nothing. The rule on every template's parts had been inert since it was written: content
+    /// with parts out of order passed. "parts[]" was the only spelling that worked, and nothing
+    /// said so. Both work now.
+    /// </para>
+    /// </summary>
+    private static IEnumerable<(string Path, JsonNode? Node)> Spread(List<(string Path, JsonNode? Node)> items)
+    {
+        foreach (var (p, n) in items)
+        {
+            if (n is JsonArray arr)
+                for (var i = 0; i < arr.Count; i++) yield return ($"{p}[{i}]", arr[i]);
+            else
+                yield return (p, n);
+        }
+    }
+
     private static double? Num(JsonNode? n)
     {
         if (n is not JsonValue v) return null;
@@ -122,10 +144,27 @@ public static class TemplateRuleEngine
 
             case "ascending":
             {
+                // Ascending WITHIN each list, not across all of them. A path that fans out
+                // through two arrays - members[].probes[].at - emits every member's probes as
+                // one long run, and comparing straight down it says member 2's first probe
+                // goes backwards from member 1's last. It does not: they are different
+                // members. That made "A member's probes must be in time order" impossible to
+                // satisfy, so no content could be written for the template at all.
+                //
+                // The group is the path up to its last index, so members[0].probes and
+                // members[1].probes are counted apart while captions[].at and parts, which
+                // fan out once, stay a single run as before.
                 double? prev = null;
-                foreach (var (p, n) in Walk(content, rule.Path))
+                string? group = null;
+
+                foreach (var (p, n) in Spread(Walk(content, rule.Path)))
                 {
                     if (Num(n) is not { } v) continue;
+
+                    var cut = p.LastIndexOf('[');
+                    var here = cut < 0 ? "" : p[..cut];
+                    if (here != group) { group = here; prev = null; }
+
                     if (prev is { } before && (rule.Strict ? v <= before : v < before))
                         problems.Add(new(p, say ?? "Must be in ascending order."));
                     prev = v;
