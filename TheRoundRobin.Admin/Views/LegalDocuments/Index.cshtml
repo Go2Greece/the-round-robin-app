@@ -1,4 +1,4 @@
-@model List<LegalDocument>
+@model List<LegalDocument>?
 @{
     ViewData["Title"] = "Legal documents";
     ViewData["Nav"] = "Legal Documents";
@@ -11,12 +11,24 @@
     </div>
 </div>
 
-@if (Model.Count == 0)
+@{ var failed = ViewData["LoadFailed"] as string; }
+
+@if (failed is not null)
+{
+    <div class="panel"><div class="pad">
+        <h2>The legal documents could not be loaded</h2>
+        <p>
+            Nothing is shown below, and that is not a statement that nothing is stored: the
+            request failed. @failed
+        </p>
+    </div></div>
+}
+else if (Model is null || Model.Count == 0)
 {
     <div class="empty">
         <h2>No legal documents</h2>
         <p>
-            Nothing is stored in <span class="mono">rr_legal_documents</span>, or the API could not be reached.
+            Nothing is stored in <span class="mono">rr_legal_documents</span>.
             Documents are not created from here: add them in MongoDB Atlas and they will appear in this list.
         </p>
         <p class="mono tiny">Expected shape: slug, title, content, version, effectiveDate, updatedAt</p>
@@ -27,7 +39,7 @@ else
     <section class="panel">
         <header class="ph">
             <h2>All documents</h2>
-            <span class="count">@Model.Count stored</span>
+            <span class="count">@Model!.Count stored</span>
         </header>
         <table class="rows">
             <thead>
@@ -40,7 +52,7 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var doc in Model)
+                @foreach (var doc in Model!)
                 {
                     <tr>
                         <td class="title">

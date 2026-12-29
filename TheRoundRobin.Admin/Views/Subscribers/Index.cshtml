@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Subscribers";
+    ViewData["Nav"] = "Subscribers";
+}
+
+<div class="head">
+    <div>
+        <h1>Subscribers</h1>
+        <p class="sub">Who follows which vendors, and what they are paying.</p>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="pad">
+        <h2 class="sec flush">Nobody can subscribe yet</h2>
+        <p class="hint block">
+            This is not an empty list. Nothing in the product can create a subscriber, so there
+            is nothing for this page to show and no number here would mean anything.
+        </p>
+
+        <p class="hint block">Three things have to exist first, in this order:</p>
+        <ol class="plain-list">
+            <li><strong>Google Sign-In</strong> — so a person can be told apart from another person.</li>
+            <li><strong>Google Play Billing</strong> — so a subscription exists to record.</li>
+            <li><strong>The server side of both</strong> — <code>rr_users</code>, <code>rr_subscriptions</code>
+                and <code>rr_payment_events</code> are in the database and are empty.</li>
+        </ol>
+
+        <p class="hint block">
+            When they do exist, this page lists who is signed up, which vendors they follow, and
+            where their billing stands. The dashboard's subscriber tile is blank for the same
+            reason and will fill at the same time.
+        </p>
+    </div>
+</div>

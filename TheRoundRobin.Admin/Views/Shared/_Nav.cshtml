@@ -1,6 +1,7 @@
 @{
     // The one place the sidebar is defined. Every admin page shares it.
-    // Content Schedule and Subscribers are still placeholders.
+    // Content Schedule reads the real lessons; Subscribers explains why it has nothing,
+    // because nothing in the product can create one yet.
     var current = ViewData["Nav"] as string ?? "Dashboard";
 
     (string Name, string Href, string Icon)[] items =
@@ -8,9 +9,9 @@
         ("Dashboard",        Url.Action("Index", "Home") ?? "/", "grid"),
         ("Vendors",          Url.Action("Index", "Vendors") ?? "/admin/vendors", "tag"),
         ("Lessons",          Url.Action("Index", "Lessons") ?? "/admin/lessons", "book"),
-        ("Content Schedule", "#", "calendar"),
+        ("Content Schedule", Url.Action("Index", "Schedule") ?? "/admin/schedule", "calendar"),
         ("Alerts & News",    Url.Action("Index", "Alerts") ?? "/admin/alerts", "bell"),
-        ("Subscribers",      "#", "people"),
+        ("Subscribers",      Url.Action("Index", "Subscribers") ?? "/admin/subscribers", "people"),
         ("Templates",        Url.Action("Index", "Templates") ?? "/admin/templates", "shapes"),
         ("Legal Documents",  Url.Action("Index", "LegalDocuments") ?? "/admin/legal-documents", "scroll"),
         ("Settings",         Url.Action("Index", "Settings") ?? "/admin/settings", "cog"),

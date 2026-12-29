@@ -16,8 +16,17 @@ public class LegalDocumentsController(LegalDocumentApiClient documents) : Contro
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var result = await documents.ListAsync(ct);
-        if (!result.Ok) TempData["Error"] = result.Message;
-        return View(result.Value ?? []);
+        if (!result.Ok || result.Value is null)
+        {
+            // Not View([]). An empty list renders as "nothing is stored", which is a statement
+            // about the database, and the database is not what failed. The page said "nothing
+            // is stored, or the API could not be reached" because it genuinely did not know
+            // which; it knows here, so it can say.
+            ViewData["LoadFailed"] = result.Message ?? "The legal documents could not be read.";
+            return View((List<LegalDocument>?)null);
+        }
+
+        return View(result.Value);
     }
 
     // GET /admin/legal-documents/{id}/edit

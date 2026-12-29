@@ -604,3 +604,24 @@ pre.code {
 .pill-ok { background: #e4f4ea; color: #1f7a46; }
 .pill-warn { background: #fdf0d9; color: #8a5a10; }
 form.inline { display: inline; }
+
+/* ---- content schedule ----
+   A grid of working days down and vendors across. The eye is meant to go straight to the
+   holes, so a filled cell is quiet and an empty one is marked. */
+.sched-wrap { overflow-x: auto; }
+table.sched { min-width: 100%; }
+table.sched th, table.sched td { vertical-align: top; padding: 7px 10px; font-size: 13px; }
+table.sched .sched-day { white-space: nowrap; width: 1%; }
+table.sched .dow { display: block; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+table.sched .dnum { display: block; font-size: 13px; }
+table.sched tr.is-today { background: #f3f6ff; }
+table.sched tr.is-today .sched-day .dnum { font-weight: 700; color: #2d43c4; }
+table.sched tr.is-past { opacity: .55; }
+table.sched td.cell-set a { font-weight: 600; text-decoration: none; display: block; max-width: 22ch; }
+table.sched td.cell-set a:hover { text-decoration: underline; }
+table.sched .cell-status { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 9px; font-size: 10.5px; font-weight: 700; }
+table.sched td.cell-gap { background: #fdf6f4; }
+table.sched tr.is-past td.cell-gap { background: none; }
+.gap-mark { font-size: 11.5px; color: #b4472a; font-weight: 600; letter-spacing: .02em; }
+.filters { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }
+.filters label { font-size: 13px; display: flex; align-items: center; gap: 6px; }

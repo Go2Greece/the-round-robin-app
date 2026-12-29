@@ -1,0 +1,128 @@
+@model ScheduleView
+@{
+    ViewData["Title"] = "Content Schedule";
+    ViewData["Nav"] = "Content Schedule";
+}
+
+<div class="head">
+    <div>
+        <h1>Content schedule</h1>
+        <p class="sub">
+            One lesson per vendor per working day. This page is here to show the days that have
+            nothing: a gap is a morning a subscriber opens the app and finds yesterday's lesson.
+            Only Scheduled and Published count - a draft with a date on it is still a gap.
+        </p>
+    </div>
+    <div class="head-side">
+        @if (Model.LoadFailed is not null)
+        {
+            <span class="stamp">Could not load</span>
+        }
+        else if (Model.TotalGaps > 0)
+        {
+            <span class="stamp">@Model.TotalGaps to fill</span>
+        }
+        else
+        {
+            <span class="stamp">Nothing missing</span>
+        }
+    </div>
+</div>
+
+@if (Model.LoadFailed is not null)
+{
+    <p class="bad">
+        The lessons could not be read, so no schedule is shown. This is not a statement that
+        nothing is scheduled: the request failed. @Model.LoadFailed
+    </p>
+}
+else if (!Model.Vendors.Any())
+{
+    <p class="empty">No active vendors, so there is nothing to schedule against.</p>
+}
+else
+{
+    <form method="get" class="filters">
+        <label>
+            Weeks
+            <select name="weeks" onchange="this.form.submit()">
+                @foreach (var n in new[] { 2, 4, 6, 8 })
+                {
+                    <option value="@n" selected="@(n == Model.Weeks)">@n</option>
+                }
+            </select>
+        </label>
+        <a class="btn" asp-action="Index" asp-route-weeks="@Model.Weeks"
+           asp-route-from="@Model.From.AddDays(-7 * Model.Weeks).ToString("yyyy-MM-dd")">&larr; Earlier</a>
+        <a class="btn" asp-action="Index" asp-route-weeks="@Model.Weeks">Today</a>
+        <a class="btn" asp-action="Index" asp-route-weeks="@Model.Weeks"
+           asp-route-from="@Model.From.AddDays(7 * Model.Weeks).ToString("yyyy-MM-dd")">Later &rarr;</a>
+        <span class="hint-inline">@Model.From.ToString("d MMM") – @Model.To.ToString("d MMM yyyy")</span>
+    </form>
+
+    <div class="sched-wrap">
+        <table class="grid sched">
+            <thead>
+                <tr>
+                    <th class="sched-day">Day</th>
+                    @foreach (var v in Model.Vendors)
+                    {
+                        <th>@v.Label</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var day in Model.Days)
+                {
+                    <tr class="@(day.IsToday ? "is-today" : day.IsPast ? "is-past" : "")">
+                        <th scope="row" class="sched-day">
+                            <span class="dow">@day.Date.ToString("ddd")</span>
+                            <span class="dnum">@day.Date.ToString("d MMM")</span>
+                        </th>
+                        @foreach (var cell in day.Cells)
+                        {
+                            <td class="@(cell.IsEmpty ? "cell-gap" : "cell-set")">
+                                @if (cell.Lesson is { } lesson)
+                                {
+                                    <a asp-controller="Lessons" asp-action="Edit" asp-route-id="@lesson.Id" title="@lesson.Title">
+                                        @lesson.Title
+                                    </a>
+                                    <span class="cell-status @(lesson.Status == LessonStatus.Published ? "pill-ok" : "pill-warn")">
+                                        @(lesson.Status == LessonStatus.Published ? "published" : "scheduled")
+                                    </span>
+                                }
+                                else if (!day.IsPast)
+                                {
+                                    @* Named rather than left blank. An empty cell reads as "not loaded"; this reads as "nothing to send". *@
+                                    <span class="gap-mark">nothing</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.Undated.Any())
+    {
+        <h2 class="sec">Ready, but going nowhere</h2>
+        <p class="hint block">
+            These are approved or scheduled and carry no publication date, so they will never
+            appear above. Give each one a date and it fills a gap.
+        </p>
+        <table class="grid">
+            <thead><tr><th>Lesson</th><th>Vendor</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var lesson in Model.Undated)
+                {
+                    <tr>
+                        <td><a asp-controller="Lessons" asp-action="Edit" asp-route-id="@lesson.Id">@lesson.Title</a></td>
+                        <td>@lesson.VendorLabel</td>
+                        <td>@lesson.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
