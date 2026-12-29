@@ -231,6 +231,56 @@
                 <span asp-validation-for="Form.ContentJson" class="err-text"></span>
             </div>
 
+            @* =================== NARRATION =================== *@
+            <h2 class="sec">Narration</h2>
+            <p class="hint block">
+                The recording drives the animation. An anchor says &ldquo;at this second of the
+                recording, the animation is at this second&rdquo;, and the player moves between
+                them, so the diagram waits while you dwell and catches up when you move on.
+                Everything before the first anchor is your introduction: the diagram holds on its
+                first frame while you talk over it. Times are seconds, decimals allowed.
+            </p>
+
+            <div class="field">
+                <label for="NarrationUrl" class="lbl">Recording URL</label>
+                <input asp-for="Form.NarrationUrl" name="NarrationUrl" id="NarrationUrl"
+                       class="wide" type="url" placeholder="https://&hellip;/oneconnect.mp3" />
+                <span class="hint">Leave empty to remove the recording from this lesson.</span>
+                <span asp-validation-for="Form.NarrationUrl" class="err-text"></span>
+            </div>
+
+            <div class="field narrow">
+                <label for="NarrationDuration" class="lbl">Recording length (seconds)</label>
+                <input asp-for="Form.NarrationDuration" name="NarrationDuration"
+                       id="NarrationDuration" type="number" step="0.01" min="0" />
+                <span asp-validation-for="Form.NarrationDuration" class="err-text"></span>
+            </div>
+
+            <table class="anchors" id="anchor-table">
+                <thead>
+                    <tr>
+                        <th>Recording (sec)</th>
+                        <th>Animation (sec)</th>
+                        <th class="shrink"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Math.Max(f.AnchorAudio.Count, 1); i++)
+                    {
+                        var audio = i < f.AnchorAudio.Count ? f.AnchorAudio[i] : 0;
+                        var anim = i < f.AnchorAnimation.Count ? f.AnchorAnimation[i] : 0;
+                        <tr>
+                            <td><input name="AnchorAudio" type="number" step="0.01" min="0" value="@audio" /></td>
+                            <td><input name="AnchorAnimation" type="number" step="0.01" min="0" value="@anim" /></td>
+                            <td class="shrink">
+                                <button type="button" class="btn btn-small btn-quiet anchor-remove">Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-small" id="anchor-add">Add anchor</button>
+
             @if (f.ContentProblems.Count > 0)
             {
                 <div class="note err">

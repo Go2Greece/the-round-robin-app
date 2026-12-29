@@ -370,3 +370,42 @@
         e.returnValue = '';
     });
 })();
+
+/* ---------------------------------------------------------------------------
+   Narration anchors.
+
+   A row is a pair of numbers, posted as two same-named lists that the form
+   binder pairs by position. Adding and removing rows is done here rather than
+   with a round trip, so typing a set of times is one continuous job.
+   --------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+  var table = document.getElementById('anchor-table');
+  var add = document.getElementById('anchor-add');
+  if (!table || !add) return;
+  var body = table.tBodies[0];
+
+  function row(audio, animation) {
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input name="AnchorAudio" type="number" step="0.01" min="0" value="' + audio + '" /></td>' +
+      '<td><input name="AnchorAnimation" type="number" step="0.01" min="0" value="' + animation + '" /></td>' +
+      '<td class="shrink"><button type="button" class="btn btn-small btn-quiet anchor-remove">Remove</button></td>';
+    return tr;
+  }
+
+  add.addEventListener('click', function () {
+    body.appendChild(row(0, 0));
+    body.lastElementChild.querySelector('input').focus();
+  });
+
+  // The last row is emptied rather than removed, so the table never collapses to
+  // nothing and leave the administrator with no way to start again.
+  body.addEventListener('click', function (e) {
+    var b = e.target.closest('.anchor-remove');
+    if (!b) return;
+    var tr = b.closest('tr');
+    if (body.rows.length > 1) tr.remove();
+    else tr.querySelectorAll('input').forEach(function (i) { i.value = 0; });
+  });
+})();

@@ -47,6 +47,9 @@ public sealed class InsightDetail
     /// <summary>Whether the lesson also has a page on the website.</summary>
     public bool PublishToWeb { get; set; }
 
+    /// <summary>The recording that drives the animation, when one has been attached.</summary>
+    public NarrationDetail? Narration { get; set; }
+
     public string Id { get; set; } = "";
     public string Slug { get; set; } = "";
     public string Vendor { get; set; } = "";
@@ -180,6 +183,20 @@ public sealed class InsightListViewModel
 }
 
 /// <summary>The lesson editor. One form behind five tabs.</summary>
+/// <summary>What the API gives back for a lesson's recording.</summary>
+public sealed class NarrationDetail
+{
+    public string Url { get; set; } = "";
+    public double DurationSeconds { get; set; }
+    public List<NarrationAnchorDetail> Anchors { get; set; } = [];
+}
+
+public sealed class NarrationAnchorDetail
+{
+    public double Audio { get; set; }
+    public double Animation { get; set; }
+}
+
 public sealed class InsightForm : IValidatableObject
 {
     public string? Id { get; set; }
@@ -295,6 +312,10 @@ public sealed class InsightForm : IValidatableObject
         FurtherLabel = d.Further?.Label,
         FurtherUrl = d.Further?.Url,
         PublishToWeb = d.PublishToWeb,
+        NarrationUrl = d.Narration?.Url,
+        NarrationDuration = d.Narration?.DurationSeconds ?? 0,
+        AnchorAudio = [.. (d.Narration?.Anchors ?? []).Select(a => a.Audio)],
+        AnchorAnimation = [.. (d.Narration?.Anchors ?? []).Select(a => a.Animation)],
         PublishDate = d.PublishDate,
         Status = d.Status,
         RevisionInstructions = d.RevisionInstructions,
@@ -312,6 +333,49 @@ public sealed class InsightForm : IValidatableObject
     };
 
     /// <summary>What goes to the API. Blank paragraphs are dropped.</summary>
+    /// <summary>
+    /// The recording that drives the animation, and the pairs that tie the two clocks together.
+    ///
+    /// <para>
+    /// An anchor says "at this second of the recording, the animation is at this second". The
+    /// player walks between them, so the diagram waits while the narrator dwells and catches up
+    /// when they move on. Everything before the first anchor is the introduction: the diagram
+    /// holds at its first frame while the narrator talks over it.
+    /// </para>
+    /// </summary>
+    [Url(ErrorMessage = "The narration URL does not look like an address.")]
+    public string? NarrationUrl { get; set; }
+
+    [Range(0, 36000, ErrorMessage = "The recording's length must be a number of seconds.")]
+    public double NarrationDuration { get; set; }
+
+    /// <summary>Paired by position: AnchorAudio[i] goes with AnchorAnimation[i].</summary>
+    public List<double> AnchorAudio { get; set; } = [];
+    public List<double> AnchorAnimation { get; set; } = [];
+
+    /// <summary>
+    /// The rows the editor shows, dropping the ones nobody filled in.
+    ///
+    /// <para>
+    /// A new row starts at 0 and 0, so leaving one untouched would otherwise store an anchor
+    /// pinning the start of the recording to the start of the animation - which is the one
+    /// anchor that must not be there, because it makes the diagram creep through the spoken
+    /// introduction instead of holding still. The player pins the start itself, so an explicit
+    /// 0,0 is never needed. Duplicates go too: two identical anchors say nothing twice.
+    /// </para>
+    /// </summary>
+    public IEnumerable<(double Audio, double Animation)> Anchors()
+    {
+        var seen = new HashSet<(double, double)>();
+        for (var i = 0; i < AnchorAudio.Count && i < AnchorAnimation.Count; i++)
+        {
+            var pair = (AnchorAudio[i], AnchorAnimation[i]);
+            if (pair is (0, 0)) continue;
+            if (!seen.Add(pair)) continue;
+            yield return pair;
+        }
+    }
+
     public object ToRequest() => new
     {
         Vendor,
@@ -329,6 +393,17 @@ public sealed class InsightForm : IValidatableObject
         Further = string.IsNullOrWhiteSpace(FurtherUrl) ? null
             : new { Label = FurtherLabel ?? "", Url = FurtherUrl },
         publishToWeb = PublishToWeb,
+
+        // Null leaves any existing recording alone; an empty URL clears it. The API sorts the
+        // anchors, so they can be typed in any order.
+        Narration = string.IsNullOrWhiteSpace(NarrationUrl)
+            ? new { Url = "", DurationSeconds = 0d, Anchors = new List<object>() }
+            : new
+            {
+                Url = NarrationUrl.Trim(),
+                DurationSeconds = NarrationDuration,
+                Anchors = Anchors().Select(a => (object)new { a.Audio, a.Animation }).ToList()
+            },
         Version = IsNew ? (int?)null : Version
     };
 }

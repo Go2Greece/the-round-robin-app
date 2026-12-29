@@ -182,8 +182,13 @@
     this.audio = null;
     if (opts.narration && opts.narration.url) {
       var given = (opts.narration.anchors || []).slice().sort(function (a, b) { return a.audio - b.audio; });
-      // Both ends are pinned, so a recording never maps off the end of the diagram.
-      if (!given.length || given[0].audio > 0) given.unshift({ audio: 0, animation: 0 });
+      // The start is pinned so a recording never maps off the front of the diagram - but pinned
+      // to where the FIRST anchor says the diagram is, not to zero. Everything before that
+      // anchor is the introduction: the narrator talks, the diagram holds still. Pinning it to
+      // zero instead made the picture creep from the first frame up to the first anchor while
+      // the introduction played, which is the one thing an introduction must not do.
+      if (!given.length) given.unshift({ audio: 0, animation: 0 });
+      else if (given[0].audio > 0) given.unshift({ audio: 0, animation: given[0].animation });
       this.anchors = given;
 
       this.audio = new Audio();
