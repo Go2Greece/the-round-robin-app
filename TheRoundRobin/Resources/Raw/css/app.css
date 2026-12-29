@@ -40,7 +40,12 @@ h1,h2,h3,p{margin:0}
 .tabs-note{margin-left:auto;align-self:center;font-size:12px;color:var(--muted);white-space:nowrap}
 
 /* main + nav */
-.main{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* The page is tinted and the stage is not. White on white made the diagram read as a
+   picture printed in the text, which mattered most while it was holding still through a
+   spoken introduction: nothing moved and nothing said anything was going to. Tinting what
+   is around it costs one colour and makes the stage a thing to watch, for every template
+   at once rather than one drawing at a time. */
+.main{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:#f5f6fa}
 .main::-webkit-scrollbar{display:none}
 .main.col{display:flex;flex-direction:column}
 .nav{height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--hair);background:#fff}
@@ -102,7 +107,7 @@ h1,h2,h3,p{margin:0}
 .insight-head h1.long{font-size:22px;line-height:28px}
 .insight-head .bm{margin:-6px -12px 0 0;color:var(--ink)}
 .insight-head .bm.on{color:var(--accent)}
-.stage-frame{margin-top:8px;border:1px solid var(--hair);border-radius:8px;overflow:hidden;position:relative;background:#fff}
+.stage-frame{margin-top:8px;border:1px solid #cdd3e8;border-radius:8px;overflow:hidden;position:relative;background:#fff;box-shadow:0 1px 4px rgba(20,25,60,.07)}
 /* Sticky used to bleed to the edges with margin:8px -16px 0 against padding:0 16px.
    That is the only asymmetric geometry in this stylesheet, and the one way the diagram
    frame could end up wider than the column holding it - which is what puts the boxes
@@ -120,7 +125,9 @@ h1,h2,h3,p{margin:0}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .caption{font-size:13px;line-height:18px;color:var(--ink)}
 .caption b{font-weight:600}
-.player{display:flex;align-items:center;gap:6px;height:44px;margin-left:-10px}
+/* The controls belong to the diagram, not to the page, so they sit on their own white card
+   directly beneath it rather than floating in the tinted text. */
+.player{display:flex;align-items:center;gap:6px;height:44px;margin-left:-10px;background:#fff;border-radius:8px;margin-top:6px;padding-left:10px;padding-right:6px}
 .player .pp{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center}
 .player .seek{flex:1;height:44px;position:relative;touch-action:none;margin-left:-6px}
 .player .track{position:absolute;left:0;right:0;top:20.5px;height:3px;border-radius:2px;background:var(--hair)}
