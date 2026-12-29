@@ -10,7 +10,12 @@
      For a real phone or for Cloudflare, this one address is what changes. */
   RR.config = {
     apiBase: 'https://rr-api.graham-mattingley.workers.dev',
-    timeoutMs: 8000,
+    // Eight seconds was fine against an API already running on a PC. The deployed API runs in
+    // a container that sleeps, and waking one takes longer than that, so the first open of the
+    // day timed out and the app fell back to its bundled sample - looking exactly like a broken
+    // app rather than a cold one. Twenty-five is long enough to wake it and still short enough
+    // that a genuinely unreachable API does not hang the start.
+    timeoutMs: 25000,
 
     // Where a lesson's own page lives on the website. Only the base is configured: the rest of
     // the address is the lesson's slug, so there is no second copy of it anywhere to disagree.
